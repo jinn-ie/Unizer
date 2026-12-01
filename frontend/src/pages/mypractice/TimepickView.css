@@ -141,6 +141,52 @@
   line-height: 1.5;
 }
 
+/* ── 여럿 화면: 고른 칸의 되는 사람 | 안 되는 사람 (반씩) ── */
+.tp-people {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* 투명한 색 박스. 색은 아래 is-free / is-busy 가 --box 로 정해요 */
+.tp-people-box {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--box) 45%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--box) 14%, transparent);
+}
+
+/* 되는 사람: 초록 (표의 '되는 칸'과 같은 청록) */
+.tp-people-box.is-free {
+  --box: var(--teal);
+}
+
+/* 안 되는 사람: 빨강 */
+.tp-people-box.is-busy {
+  --box: var(--red);
+}
+
+.tp-people-box h3 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--box);
+}
+
+/* 이름 목록. 기수 전체처럼 많으면 4줄까지만 보이고 박스 안에서 밀어서 봐요
+   (박스가 너무 길어지면 위의 표가 그만큼 줄어들어서) */
+.tp-people-box p {
+  margin: 0;
+  max-height: calc(12.5px * 1.5 * 4);
+  overflow-y: auto;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text);
+  word-break: keep-all; /* 한글을 단어 단위로 줄바꿈 */
+}
+
 /* 자동 저장 상태: 저장 중 · 저장했어요 · 실패 (+ 다시 시도 버튼) */
 .tp-save {
   display: block;

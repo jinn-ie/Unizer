@@ -205,12 +205,17 @@ export function TimepickView({
     })
   }, [target, group, lists, songMembers, reservations, member.id, myPick])
 
-  /** 그 칸에 안 되는 사람 (유디 연습 때문이면 practice = true) */
-  const busyPeople = (col: number, min: number) =>
-    groupMembers
-      .map((t) => ({ name: t.member.name, state: cellState(t.pick, t.practice, days[col], min) }))
-      .filter((p) => isBusy(p.state))
-      .map((p) => ({ name: p.name, practice: p.state === 'practice' }))
+  /** 그 칸에 되는 사람 · 안 되는 사람으로 나누기 (유디 연습 때문에 안 되면 practice = true) */
+  const splitPeople = (col: number, min: number) => {
+    const free: string[] = []
+    const busy: { name: string; practice: boolean }[] = []
+    for (const t of groupMembers) {
+      const state = cellState(t.pick, t.practice, days[col], min)
+      if (isBusy(state)) busy.push({ name: t.member.name, practice: state === 'practice' })
+      else free.push(t.member.name)
+    }
+    return { free, busy }
+  }
 
   // ── 표에 넘길 값 ──
   const isGroup = target.kind !== 'me' // 곡 팀 · 기수 전체
@@ -227,7 +232,7 @@ export function TimepickView({
     cellOf = (col, min) => {
       const total = groupMembers.length
       if (total === 0) return null
-      const free = total - busyPeople(col, min).length // 되는 사람 수
+      const free = splitPeople(col, min).free.length // 되는 사람 수
       if (free === 0) return { className: 'is-busy' }
       // 모두 되는 칸만 가장 진한 4단계 (리더가 제일 먼저 찾을 칸이라 따로 눈에 띄게)
       // 나머지는 되는 사람 비율로 1~3단계 + 되는 사람 수
@@ -312,16 +317,27 @@ export function TimepickView({
   // 좌우로 밀어 주 이동은 여럿 화면에서만 (나는 끌어서 칠하기와 헷갈려서 화살표로만)
   const swipe = useWeekSwipe(shiftWeek)
 
-  // 맨 아래 줄: 여럿 화면에서 고른 칸의 안 되는 사람 (안내 문구는 없어요)
-  let summary: ReactNode = null
+  // 맨 아래: 여럿 화면에서 고른 칸의 사람들을 반으로 나눠서
+  // 왼쪽 초록 박스 = 되는 사람, 오른쪽 빨간 박스 = 안 되는 사람 (몇 명인지 제목에)
+  let people: ReactNode = null
   if (isGroup && selected) {
-    // 고른 칸은 표에 흰 테두리로 보이니, 여기는 안 되는 사람만 간단하게
-    // 기수 전체처럼 사람이 많으면 이름이 길어져서, 몇 명인지 앞에 붙여요
-    const people = busyPeople(selected.col, selected.min)
-    summary =
-      people.length === 0
-        ? '모두 돼요'
-        : `안 되는 사람 ${people.length}명: ${people.map((p) => (p.practice ? `${p.name}(연습)` : p.name)).join(', ')}`
+    const { free, busy } = splitPeople(selected.col, selected.min)
+    people = (
+      <div className="tp-people">
+        <section className="tp-people-box is-free" aria-label="되는 사람">
+          <h3>되는 사람 {free.length}명</h3>
+          <p>{free.length > 0 ? free.join(', ') : '없어요'}</p>
+        </section>
+        <section className="tp-people-box is-busy" aria-label="안 되는 사람">
+          <h3>안 되는 사람 {busy.length}명</h3>
+          <p>
+            {busy.length > 0
+              ? busy.map((p) => (p.practice ? `${p.name}(연습)` : p.name)).join(', ')
+              : '없어요'}
+          </p>
+        </section>
+      </div>
+    )
   }
 
   const genOn = target.kind === 'gen'
@@ -442,13 +458,11 @@ export function TimepickView({
         {overlay ?? groupOverlay}
       </main>
 
-      {/* 보여줄 게 있을 때만 (고른 칸의 안 되는 사람 · 저장 상태) */}
-      {(summary || saveLine) && (
-        <p className="week-summary tp-summary">
-          {summary}
-          {saveLine}
-        </p>
-      )}
+      {/* 여럿 화면: 칸을 골랐을 때만 되는 / 안 되는 사람 */}
+      {people}
+
+      {/* 나: 자동 저장 상태가 있을 때만 */}
+      {saveLine && <p className="week-summary tp-summary">{saveLine}</p>}
     </>
   )
 }
