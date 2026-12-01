@@ -38,6 +38,8 @@ export interface Member {
   name: string
   // 관리자 여부 (지금은 42기 이서진만). /api/auth/me 에서만 와요.
   is_admin?: boolean
+  // 기수 전체 타임픽을 볼 수 있나요? (관리자 + 회장단)
+  can_view_gen_timepick?: boolean
 }
 
 export interface Song {
@@ -101,7 +103,7 @@ export interface TimetableSlot {
 
 export interface Timetable {
   id: number
-  name: string // "2026 버스킹 2차곡"
+  name: string // "42기 버스킹 2차곡"
   starts_on: string // "2026-11-24" (포함)
   ends_on: string // "2026-12-14" (포함)
   created_at: string
@@ -131,7 +133,7 @@ export interface TimetableInput {
 // 곡 묶음이에요. 한 곡이 여러 공연에 들어갈 수 있어요.
 export interface Show {
   id: number
-  name: string // "2026 버스킹"
+  name: string // "42기 버스킹"
   created_at: string
   song_ids: number[] // 이 공연에 넣은 곡 번호들
 }

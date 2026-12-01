@@ -199,6 +199,11 @@ export function fetchTeamTimepick(songId: number, signal?: AbortSignal) {
   return getJson<TeamTimepick[]>(`/api/timepicks/songs/${songId}`, signal)
 }
 
+// 기수 전체 화면: 그 기수 부원 전원의 칠한 칸 (회장단 · 관리자만, 아니면 403)
+export function fetchGenTimepick(gen: number, signal?: AbortSignal) {
+  return getJson<TeamTimepick[]>(`/api/timepicks/gens/${gen}`, signal)
+}
+
 // ── 관리자 페이지 ──
 // 활동 기록: 최근 것부터. 다음 쪽은 받은 것 중 마지막 id 를 beforeId 로 (관리자만, 아니면 403)
 export function fetchActivity(

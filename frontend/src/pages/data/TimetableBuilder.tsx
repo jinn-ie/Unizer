@@ -532,7 +532,7 @@ export function TimetableBuilder({ songs, timetable, readOnly = false, onClose, 
             className="tb-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="시간표 이름 (예: 2026 버스킹 2차곡)"
+            placeholder="시간표 이름 (예: 42기 버스킹 2차곡)"
             maxLength={100}
             aria-label="시간표 이름"
             readOnly={readOnly}

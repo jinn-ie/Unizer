@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Member, SongMember, TimepickDay, TimepickWeekly
-from app.routers.auth import SessionCookie, logged_in_session
+from app.routers.auth import SessionCookie, logged_in_member, logged_in_session
 from app.schemas import TeamTimepickRead, TimepickDayCell, TimepickRead, TimepickWeeklyCell
 from app.services.activity import log
 
@@ -72,3 +72,15 @@ def team_timepick(song_id: int, db: Db, token: SessionCookie = None):
     if not any(link.member_id == member_id and link.leader for link in links):
         raise HTTPException(403, "이 곡의 리더만 볼 수 있어요.")
     return [{"member_id": link.member_id, **read_timepick(db, link.member_id)} for link in links]
+
+
+# 기수 전체 화면: 회장단은 자기 기수만, 관리자는 모든 기수를 볼 수 있어요
+@router.get("/gens/{gen}", response_model=list[TeamTimepickRead])   # → GET /api/timepicks/gens/42
+def gen_timepick(gen: int, db: Db, token: SessionCookie = None):
+    me = logged_in_member(db, token)
+    if not me.can_view_gen_timepick:
+        raise HTTPException(403, "회장단만 볼 수 있어요.")
+    if gen != me.gen and not me.is_admin:
+        raise HTTPException(403, "자기 기수만 볼 수 있어요.")
+    members = db.scalars(select(Member).where(Member.gen == gen)).all()
+    return [{"member_id": m.id, **read_timepick(db, m.id)} for m in members]

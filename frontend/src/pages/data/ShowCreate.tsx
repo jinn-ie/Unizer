@@ -50,7 +50,7 @@ export function ShowCreate({ open, onClose, names, onCreated }: Props) {
           className="show-create-input"
           value={name}
           maxLength={100}
-          placeholder="공연 이름 (예: 2026 버스킹)"
+          placeholder="공연 이름 (예: 42기 버스킹)"
           aria-label="공연 이름"
           autoFocus
           onChange={(e) => setName(e.target.value)}

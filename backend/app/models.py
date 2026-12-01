@@ -26,6 +26,8 @@ class Space(enum.StrEnum):
 # 지금은 한 명이라 코드에 적어 둬요. (서버 DB 와 로컬 DB 의 id 가 달라서 id 대신 기수 + 이름으로)
 # 관리자가 늘어나면 members 테이블에 칸을 만드는 게 좋아요.
 ADMINS = {(42, "이서진")}
+# 회장단 (기수, 이름). 타임픽에서 자기 기수 전체를 볼 수만 있어요. (관리자처럼 고치는 권한은 없음)
+EXECUTIVES = {(42, "김희정"), (42, "이종훈"), (42, "윤지희")}
 
 class Member(Base):
     __tablename__ = "members"
@@ -40,6 +42,11 @@ class Member(Base):
     @property
     def is_admin(self) -> bool:
         return (self.gen, self.name) in ADMINS
+
+    @property
+    def can_view_gen_timepick(self) -> bool:
+        """타임픽에서 기수 전체를 볼 수 있나요? (관리자 + 회장단)"""
+        return self.is_admin or (self.gen, self.name) in EXECUTIVES
 
 class Song(Base):
     __tablename__ = "songs"
@@ -58,7 +65,7 @@ class SongMember(Base):
     song: Mapped["Song"] = relationship()
     member: Mapped["Member"] = relationship()
 
-# 공연 (예: "2026 버스킹") = 곡 묶음. 한 곡이 여러 공연에 들어갈 수 있음
+# 공연 (예: "42기 버스킹") = 곡 묶음. 한 곡이 여러 공연에 들어갈 수 있음
 class Show(Base):
     __tablename__ = "shows"
 
@@ -82,7 +89,7 @@ class ShowSong(Base):
     show_id: Mapped[int] = mapped_column(ForeignKey("shows.id", ondelete="CASCADE"), primary_key=True)
     song_id: Mapped[int] = mapped_column(ForeignKey("songs.id"), primary_key=True)
 
-# 시간표 (예: "2026 버스킹 2차곡" 11/02 ~ 11/29)
+# 시간표 (예: "42기 버스킹 2차곡" 11/02 ~ 11/29)
 class Timetable(Base):
     __tablename__ = "timetables"
     __table_args__ = (CheckConstraint("starts_on <= ends_on", name="ck_tt_period"),)
