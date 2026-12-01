@@ -67,7 +67,7 @@ def change_summary(before: str, after: str) -> str:
 
 
 def period_summary(name: str, starts_on: date, ends_on: date) -> str:
-    """시간표 요약: "'2026 버스킹 2차곡' 11/02 – 11/29" """
+    """시간표 요약: "'42기 버스킹 2차곡' 11/02 – 11/29" """
     return f"'{name}' {starts_on:%m/%d} – {ends_on:%m/%d}"
 
 

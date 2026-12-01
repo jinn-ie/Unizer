@@ -58,7 +58,7 @@ class SongMember(Base):
     song: Mapped["Song"] = relationship()
     member: Mapped["Member"] = relationship()
 
-# 공연 (예: "2026 버스킹") = 곡 묶음. 한 곡이 여러 공연에 들어갈 수 있음
+# 공연 (예: "42기 버스킹") = 곡 묶음. 한 곡이 여러 공연에 들어갈 수 있음
 class Show(Base):
     __tablename__ = "shows"
 
@@ -82,7 +82,7 @@ class ShowSong(Base):
     show_id: Mapped[int] = mapped_column(ForeignKey("shows.id", ondelete="CASCADE"), primary_key=True)
     song_id: Mapped[int] = mapped_column(ForeignKey("songs.id"), primary_key=True)
 
-# 시간표 (예: "2026 버스킹 2차곡" 11/02 ~ 11/29)
+# 시간표 (예: "42기 버스킹 2차곡" 11/02 ~ 11/29)
 class Timetable(Base):
     __tablename__ = "timetables"
     __table_args__ = (CheckConstraint("starts_on <= ends_on", name="ck_tt_period"),)
