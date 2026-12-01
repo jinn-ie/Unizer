@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { fetchMembers, fetchSongs, fetchTeamTimepick, HttpError } from '../../api'
+import { fetchGenTimepick, fetchMembers, fetchSongs, fetchTeamTimepick, HttpError } from '../../api'
 import type { Member, Reservation, Song, SongMember } from '../../types'
 import { addDays, isSameDay, toDateKey, WEEKDAYS } from '../../lib/date'
+import { canViewGenTimepick } from '../../lib/permissions'
 import { CAL_DAY_MIN, CAL_SLOT_MIN, CAL_START_MIN, reservationToItem } from '../../lib/schedule'
 import { useWeekSwipe } from '../../lib/useWeekSwipe'
 import { WeekNav } from '../schedule/WeekNav'
@@ -41,14 +42,21 @@ interface Props {
   overlay?: ReactNode // 불러오는 중 · 실패 안내 (MyPracticePage 가 만들어 줘요)
 }
 
-// 팀 화면에서 불러온 팀원들의 칠한 칸 (곡마다 따로)
-type TeamLoad =
-  | { songId: number; status: 'loading' }
-  | { songId: number; status: 'error'; message: string }
-  | { songId: number; status: 'ready'; picks: Map<number, Timepick> } // 부원 번호 → 칠한 칸
+// 여럿을 겹쳐 보는 화면: 내가 리더인 곡의 팀 / 내 기수 전체 (회장단 · 관리자만)
+type GroupTarget = { kind: 'team'; songId: number } | { kind: 'gen'; gen: number }
+// 누구의 타임픽을 보나: 나 / 여럿
+type Target = { kind: 'me' } | GroupTarget
 
-// 누구의 타임픽을 보나: 나 / 내가 리더인 곡의 팀
-type Target = { kind: 'me' } | { kind: 'team'; songId: number }
+/** 불러온 결과가 지금 고른 대상의 것인지 알아보는 이름표 ("team-3", "gen-42") */
+function groupKey(t: GroupTarget): string {
+  return t.kind === 'team' ? `team-${t.songId}` : `gen-${t.gen}`
+}
+
+// 여럿 화면에서 불러온 사람들의 칠한 칸 (대상마다 따로)
+type GroupLoad =
+  | { key: string; status: 'loading' }
+  | { key: string; status: 'error'; message: string }
+  | { key: string; status: 'ready'; picks: Map<number, Timepick> } // 부원 번호 → 칠한 칸
 // 나를 칠하는 방식: 이 주만(날짜) / 매주(요일)
 type Mode = 'day' | 'weekly'
 
@@ -70,6 +78,7 @@ function songIdsOf(memberId: number, songMembers: SongMember[]): Set<number> {
 // '타임픽' 탭 화면
 // - 나: 안 되는 시간을 칠해요. 내 유디 연습은 자동으로 회색(잠김)
 // - 곡 팀 (리더만): 팀원 전원을 겹쳐서, 되는 사람이 많을수록 진한 청록 (모두 안 되면 회색)
+// - 기수 전체 (회장단 · 관리자만): 곡 팀과 같은 방식으로 내 기수 부원 전원을 겹쳐요
 export function TimepickView({
   member,
   now,
@@ -88,8 +97,8 @@ export function TimepickView({
 }: Props) {
   const [target, setTarget] = useState<Target>({ kind: 'me' })
   const [mode, setMode] = useState<Mode>('day')
-  const [selected, setSelected] = useState<{ col: number; min: number } | null>(null) // 팀 화면에서 고른 칸
-  const [team, setTeam] = useState<TeamLoad | null>(null)
+  const [selected, setSelected] = useState<{ col: number; min: number } | null>(null) // 여럿 화면에서 고른 칸
+  const [group, setGroup] = useState<GroupLoad | null>(null)
 
   // 팀 칩 이름(곡명)과 팀원 이름 · 기수를 알아야 해서 곡 · 부원 목록을 따로 불러와요.
   // 실패하면 팀 칩만 안 보이고 '나'는 그대로 쓸 수 있어요.
@@ -117,6 +126,9 @@ export function TimepickView({
     return lists.songs.filter((s) => ids.has(s.id))
   }, [lists, songMembers, member.id])
 
+  // 기수 칩: 회장단 · 관리자에게만, 내 기수 하나 (예: "42기 전체")
+  const showGenChip = canViewGenTimepick(member)
+
   // ── 나 ──
   const myReservations = useMemo(() => {
     const mySongIds = songIdsOf(member.id, songMembers)
@@ -143,60 +155,66 @@ export function TimepickView({
     return out
   }, [myReservations, days])
 
-  // ── 팀 ──
-  // 팀 칩을 고를 때마다 그 곡 팀원들의 칠한 칸을 새로 불러와요 (그 사이 바뀐 것까지 보이게)
+  // ── 여럿 (곡 팀 · 기수 전체) ──
+  // 칩을 고를 때마다 그 사람들의 칠한 칸을 새로 불러와요 (그 사이 바뀐 것까지 보이게)
   useEffect(() => {
-    if (target.kind !== 'team') return
-    const songId = target.songId
+    if (target.kind === 'me') return
+    const key = groupKey(target)
     const controller = new AbortController()
-    fetchTeamTimepick(songId, controller.signal)
+    const request =
+      target.kind === 'team'
+        ? fetchTeamTimepick(target.songId, controller.signal)
+        : fetchGenTimepick(target.gen, controller.signal)
+    request
       .then((list) => {
         const picks = new Map(list.map((t) => [t.member_id, fromServer(t)]))
-        setTeam({ songId, status: 'ready', picks })
+        setGroup({ key, status: 'ready', picks })
       })
       .catch((e) => {
         if (controller.signal.aborted) return
         console.error(e)
-        const message =
-          e instanceof HttpError && e.status === 403
-            ? '이 곡의 리더만 볼 수 있어요'
-            : e instanceof HttpError && e.status === 401
-              ? '다시 로그인해 주세요'
-              : '팀 타임픽을 불러오지 못했어요'
-        setTeam({ songId, status: 'error', message })
+        let message = '타임픽을 불러오지 못했어요'
+        if (e instanceof HttpError && e.status === 401) message = '다시 로그인해 주세요'
+        else if (e instanceof HttpError && e.status === 403)
+          message = target.kind === 'team' ? '이 곡의 리더만 볼 수 있어요' : '회장단만 볼 수 있어요'
+        setGroup({ key, status: 'error', message })
       })
     return () => controller.abort()
   }, [target])
 
-  // 팀원마다: 유디 연습 칸 + 칠한 칸 (나는 지금 칠하고 있는 값을 바로 써요)
-  const teamMembers = useMemo(() => {
-    if (target.kind !== 'team' || !lists) return []
-    if (team?.status !== 'ready' || team.songId !== target.songId) return []
-    const picks = team.picks
-    const memberById = new Map(lists.members.map((m) => [m.id, m]))
-    const out: { member: Member; practice: Set<string>; pick: Timepick }[] = []
-    for (const sm of songMembers) {
-      if (sm.song_id !== target.songId) continue
-      const m = memberById.get(sm.member_id)
-      if (!m) continue
+  // 겹쳐 볼 사람마다: 유디 연습 칸 + 칠한 칸 (나는 지금 칠하고 있는 값을 바로 써요)
+  const groupMembers = useMemo(() => {
+    if (target.kind === 'me' || !lists) return []
+    if (group?.status !== 'ready' || group.key !== groupKey(target)) return []
+    const picks = group.picks
+
+    // 누구를 겹칠까: 곡 팀이면 그 곡 멤버, 기수면 그 기수 부원 전원
+    let people: Member[]
+    if (target.kind === 'team') {
+      const ids = new Set(songMembers.filter((sm) => sm.song_id === target.songId).map((sm) => sm.member_id))
+      people = lists.members.filter((m) => ids.has(m.id))
+    } else {
+      people = lists.members.filter((m) => m.gen === target.gen)
+    }
+
+    return people.map((m) => {
       const songIds = songIdsOf(m.id, songMembers)
       const practice = practiceCells(reservations.filter((r) => isMemberPractice(r, m, songIds)))
       const pick = m.id === member.id ? myPick : (picks.get(m.id) ?? EMPTY_TIMEPICK)
-      out.push({ member: m, practice, pick })
-    }
-    return out
-  }, [target, team, lists, songMembers, reservations, member.id, myPick])
+      return { member: m, practice, pick }
+    })
+  }, [target, group, lists, songMembers, reservations, member.id, myPick])
 
-  /** 그 칸에 안 되는 팀원 (유디 연습 때문이면 practice = true) */
+  /** 그 칸에 안 되는 사람 (유디 연습 때문이면 practice = true) */
   const busyPeople = (col: number, min: number) =>
-    teamMembers
+    groupMembers
       .map((t) => ({ name: t.member.name, state: cellState(t.pick, t.practice, days[col], min) }))
       .filter((p) => isBusy(p.state))
       .map((p) => ({ name: p.name, practice: p.state === 'practice' }))
 
   // ── 표에 넘길 값 ──
-  const isTeam = target.kind === 'team'
-  const isWeekly = !isTeam && mode === 'weekly'
+  const isGroup = target.kind !== 'me' // 곡 팀 · 기수 전체
+  const isWeekly = !isGroup && mode === 'weekly'
 
   const columns: GridColumn[] = isWeekly
     ? WEEKDAYS.map((dow) => ({ dow, date: null, isToday: false }))
@@ -204,10 +222,10 @@ export function TimepickView({
 
   let cellOf: (col: number, min: number) => GridCell | null
   let paint: GridPaint | undefined
-  if (isTeam) {
+  if (isGroup) {
     // 되는 사람이 많을수록 진한 청록. 모두 안 되면 회색
     cellOf = (col, min) => {
-      const total = teamMembers.length
+      const total = groupMembers.length
       if (total === 0) return null
       const free = total - busyPeople(col, min).length // 되는 사람 수
       if (free === 0) return { className: 'is-busy' }
@@ -248,19 +266,19 @@ export function TimepickView({
   }
   const pickTarget = (t: Target) => {
     setSelected(null)
-    if (t.kind === 'team') setTeam({ songId: t.songId, status: 'loading' }) // 불러오는 동안 안내
+    if (t.kind !== 'me') setGroup({ key: groupKey(t), status: 'loading' }) // 불러오는 동안 안내
     setTarget(t)
   }
 
-  // 팀 화면: 불러오는 중 · 실패 안내 (탭 전체 안내가 있으면 그게 먼저)
-  let teamOverlay: ReactNode = null
-  if (isTeam && team?.status === 'loading') {
-    teamOverlay = <div className="cal-overlay">불러오는 중…</div>
-  } else if (isTeam && team?.status === 'error') {
-    teamOverlay = (
+  // 여럿 화면: 불러오는 중 · 실패 안내 (탭 전체 안내가 있으면 그게 먼저)
+  let groupOverlay: ReactNode = null
+  if (isGroup && group?.status === 'loading') {
+    groupOverlay = <div className="cal-overlay">불러오는 중…</div>
+  } else if (isGroup && group?.status === 'error') {
+    groupOverlay = (
       <div className="cal-overlay">
         <div className="error-card">
-          <strong>{team.message}</strong>
+          <strong>{group.message}</strong>
         </div>
       </div>
     )
@@ -268,7 +286,7 @@ export function TimepickView({
 
   // 나: 자동 저장 상태 (아래 안내 줄 밑에 작게)
   let saveLine: ReactNode = null
-  if (!isTeam) {
+  if (!isGroup) {
     if (saveState === 'saving') saveLine = <span className="tp-save">저장 중…</span>
     else if (saveState === 'saved') saveLine = <span className="tp-save is-saved">저장했어요</span>
     else if (saveState === 'error')
@@ -291,34 +309,48 @@ export function TimepickView({
       )
   }
 
-  // 좌우로 밀어 주 이동은 팀 화면에서만 (나는 끌어서 칠하기와 헷갈려서 화살표로만)
+  // 좌우로 밀어 주 이동은 여럿 화면에서만 (나는 끌어서 칠하기와 헷갈려서 화살표로만)
   const swipe = useWeekSwipe(shiftWeek)
 
-  // 맨 아래 줄: 팀 화면에서 고른 칸의 안 되는 사람 (안내 문구는 없어요)
+  // 맨 아래 줄: 여럿 화면에서 고른 칸의 안 되는 사람 (안내 문구는 없어요)
   let summary: ReactNode = null
-  if (isTeam && selected) {
+  if (isGroup && selected) {
     // 고른 칸은 표에 흰 테두리로 보이니, 여기는 안 되는 사람만 간단하게
+    // 기수 전체처럼 사람이 많으면 이름이 길어져서, 몇 명인지 앞에 붙여요
     const people = busyPeople(selected.col, selected.min)
     summary =
       people.length === 0
         ? '모두 돼요'
-        : `안 되는 사람: ${people.map((p) => (p.practice ? `${p.name}(연습)` : p.name)).join(', ')}`
+        : `안 되는 사람 ${people.length}명: ${people.map((p) => (p.practice ? `${p.name}(연습)` : p.name)).join(', ')}`
   }
+
+  const genOn = target.kind === 'gen'
 
   return (
     <>
       <div className="tp-bar">
-        {/* 내가 리더인 곡이 있을 때만: [나] [곡A] [곡B] (곡 칩 = 그 곡 팀원 전체) */}
-        {teamSongs.length > 0 && (
+        {/* 볼 수 있는 여럿 화면이 있을 때만: [나] [42기 전체] [곡A] [곡B]
+            기수 칩은 회장단 · 관리자에게만. 곡이 많아 옆으로 밀려도 잘 보이게 '나' 바로 옆에 둬요 */}
+        {(teamSongs.length > 0 || showGenChip) && (
           <div className="tp-chips" role="group" aria-label="누구의 타임픽">
             <button
               type="button"
-              className={`tp-chip${!isTeam ? ' is-on' : ''}`}
-              aria-pressed={!isTeam}
+              className={`tp-chip${!isGroup ? ' is-on' : ''}`}
+              aria-pressed={!isGroup}
               onClick={() => pickTarget({ kind: 'me' })}
             >
               나
             </button>
+            {showGenChip && (
+              <button
+                type="button"
+                className={`tp-chip${genOn ? ' is-on' : ''}`}
+                aria-pressed={genOn}
+                onClick={() => pickTarget({ kind: 'gen', gen: member.gen })}
+              >
+                {member.gen}기 전체
+              </button>
+            )}
             {teamSongs.map((s) => {
               const on = target.kind === 'team' && target.songId === s.id
               return (
@@ -337,7 +369,7 @@ export function TimepickView({
         )}
 
         {/* 나를 칠할 때만: 이 주만(날짜) / 매주(요일) */}
-        {!isTeam && (
+        {!isGroup && (
           <div className="tp-mode" role="group" aria-label="칠하는 방식">
             <button
               type="button"
@@ -370,7 +402,7 @@ export function TimepickView({
       )}
 
       <ul className="legend tp-legend" aria-label="칸 색 설명">
-        {isTeam ? (
+        {isGroup ? (
           // 팀: 모두 안 됨 [회색][옅은 청록 … 진한 청록] 모두 됨
           <li className="tp-legend-scale">
             모두 안 됨
@@ -398,16 +430,16 @@ export function TimepickView({
         )}
       </ul>
 
-      <main className="cal-wrap" {...(isTeam ? swipe : {})}>
+      <main className="cal-wrap" {...(isGroup ? swipe : {})}>
         <TimepickGrid
           columns={columns}
           cellOf={cellOf}
-          blocks={isTeam || isWeekly ? [] : myBlocks}
+          blocks={isGroup || isWeekly ? [] : myBlocks}
           paint={paint}
-          onTapCell={isTeam ? (col, min) => setSelected({ col, min }) : undefined}
-          selected={isTeam ? selected : null}
+          onTapCell={isGroup ? (col, min) => setSelected({ col, min }) : undefined}
+          selected={isGroup ? selected : null}
         />
-        {overlay ?? teamOverlay}
+        {overlay ?? groupOverlay}
       </main>
 
       {/* 보여줄 게 있을 때만 (고른 칸의 안 되는 사람 · 저장 상태) */}

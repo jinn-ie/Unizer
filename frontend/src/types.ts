@@ -38,6 +38,8 @@ export interface Member {
   name: string
   // 관리자 여부 (지금은 42기 이서진만). /api/auth/me 에서만 와요.
   is_admin?: boolean
+  // 기수 전체 타임픽을 볼 수 있나요? (관리자 + 회장단)
+  can_view_gen_timepick?: boolean
 }
 
 export interface Song {
