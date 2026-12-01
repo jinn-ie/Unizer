@@ -101,7 +101,7 @@ export interface TimetableSlot {
 
 export interface Timetable {
   id: number
-  name: string // "2026 버스킹 2차곡"
+  name: string // "42기 버스킹 2차곡"
   starts_on: string // "2026-11-24" (포함)
   ends_on: string // "2026-12-14" (포함)
   created_at: string
@@ -131,7 +131,7 @@ export interface TimetableInput {
 // 곡 묶음이에요. 한 곡이 여러 공연에 들어갈 수 있어요.
 export interface Show {
   id: number
-  name: string // "2026 버스킹"
+  name: string // "42기 버스킹"
   created_at: string
   song_ids: number[] // 이 공연에 넣은 곡 번호들
 }
