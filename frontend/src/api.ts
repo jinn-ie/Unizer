@@ -21,6 +21,9 @@ import type {
   TimepickWeeklyCell,
   Timetable,
   TimetableInput,
+  ShowAttendance,
+  ShowEvent,
+  ShowEventInput,
 } from './types'
 
 // 서버가 오류로 답했을 때: 문구 + HTTP 상태 번호 (401 = 로그인 필요, 403 = 권한 없음 …)
@@ -45,6 +48,30 @@ export function fetchReservations(signal?: AbortSignal) {
 
 export function fetchMembers(signal?: AbortSignal) {
   return getJson<Member[]>('/api/members', signal)
+}
+
+export function fetchShowEvents(signal?: AbortSignal) {
+  return getJson<ShowEvent[]>('/api/show-schedule/events', signal)
+}
+
+export function fetchShowEvent(eventId: number, signal?: AbortSignal) {
+  return getJson<ShowEvent>(`/api/show-schedule/events/${eventId}`, signal)
+}
+
+export function saveShowEvent(event: ShowEventInput, eventId?: number) {
+  if (eventId !== undefined) return sendJson<ShowEvent>(`/api/show-schedule/events/${eventId}`, 'PUT', event)
+  return sendJson<ShowEvent>('/api/show-schedule/events', 'POST', event)
+}
+
+export function fetchShowAttendance(eventId: number, signal?: AbortSignal) {
+  return getJson<ShowAttendance[]>(`/api/show-schedule/events/${eventId}/attendance`, signal)
+}
+
+export function saveShowAttendance(eventId: number, records: ShowAttendance[], removeMemberIds: number[]) {
+  return sendJson<void>(`/api/show-schedule/events/${eventId}/attendance`, 'PUT', {
+    records,
+    remove_member_ids: removeMemberIds,
+  })
 }
 
 export function fetchSongs(signal?: AbortSignal) {

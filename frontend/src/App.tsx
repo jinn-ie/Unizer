@@ -7,6 +7,7 @@ import { PersonIcon } from './components/PersonIcon'
 import { SchedulePage } from './pages/schedule/SchedulePage'
 import { DataPage } from './pages/data/DataPage'
 import { SetlistPage } from './pages/setlist/SetlistPage'
+import { ShowSchedulePage } from './pages/showSchedule/ShowSchedulePage'
 import { MyPracticePage } from './pages/mypractice/MyPracticePage'
 import { AdminPage } from './pages/admin/AdminPage'
 import { isAdmin } from './lib/permissions'
@@ -14,12 +15,13 @@ import { useDesktopLayout } from './lib/useDesktopLayout'
 
 // account: 상단 사람 버튼 (로그인 전에는 로그인 화면, 로그인 후에는 마이페이지)
 // admin: 관리자에게만 보이는 '관리' 탭 (활동 기록)
-type Tab = 'schedule' | 'songs' | 'mine' | 'account' | 'admin' | 'setlist'
+type Tab = 'schedule' | 'songs' | 'mine' | 'account' | 'admin' | 'setlist' | 'show-schedule'
 
 // '의견 보내기' 탭은 잠시 숨겨 뒀어요. (화면 pages/feedback/ 과 백엔드 API 는 그대로 있어요)
 // 다시 보이게 하려면: Tab 에 'feedback' 추가 → 아래 목록에 { key: 'feedback', label: '의견 보내기' }
 // → 화면 그리는 곳에 {tab === 'feedback' && <FeedbackPage />} (import 도 다시)
 const TABS: { key: Tab; label: string; access?: 'admin' | 'preview' }[] = [
+  { key: 'show-schedule', label: '일정', access: 'preview' },
   { key: 'schedule', label: '연습공간' },
   { key: 'mine', label: '타임픽' },
   { key: 'setlist', label: '리스트', access: 'preview' },
@@ -106,6 +108,7 @@ export default function App() {
       {tab === 'schedule' && <SchedulePage member={member} desktop={preview} onLogin={() => setTab('account')} />}
       {tab === 'songs' && <DataPage member={member} onLogin={() => setTab('account')} />}
       {tab === 'setlist' && <SetlistPage />}
+      {tab === 'show-schedule' && <ShowSchedulePage member={member} onLogin={() => setTab('account')} />}
       {/* 다른 부원으로 로그인하면 처음부터 다시 불러오게 key 로 구분 */}
       {tab === 'mine' && (
         <MyPracticePage

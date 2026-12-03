@@ -1,0 +1,251 @@
+.show-schedule label {
+  display: grid;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.show-schedule input,
+.show-schedule select,
+.show-schedule button {
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+}
+
+.show-schedule button {
+  margin: 6px 8px 6px 0;
+}
+
+.show-schedule button:disabled {
+  opacity: 0.45;
+}
+
+.show-schedule-card,
+.show-schedule-form {
+  margin-top: 12px;
+  padding: 16px;
+  background: var(--surface);
+  border-radius: 12px;
+}
+
+.show-schedule-card h3 {
+  margin: 0;
+}
+
+.show-schedule-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.show-schedule-date-time {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-column: 1 / -1;
+  gap: 8px;
+}
+
+.show-schedule-date-time input {
+  width: 100%;
+  min-width: 0;
+}
+
+.show-schedule-date-time label {
+  width: 100%;
+}
+
+.show-schedule-attendance-panel {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.show-schedule-attendance-panel h3 {
+  margin-top: 0;
+}
+
+.attendance-roster summary {
+  cursor: pointer;
+  margin-bottom: 10px;
+}
+
+.attendance-generation {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.attendance-generation-people {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 0;
+}
+
+.show-schedule .attendance-chip,
+.show-schedule .attendance-chip label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.show-schedule .attendance-chip {
+  flex-shrink: 0;
+  padding: 4px 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+}
+
+.show-schedule .attendance-chip select {
+  padding: 3px;
+}
+
+.attendance-generation-people button {
+  flex-shrink: 0;
+}
+
+.attendance-checklist-columns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(210px, max-content);
+  justify-content: start;
+  align-items: start;
+  gap: 18px;
+  overflow-x: auto;
+}
+
+.attendance-checklist,
+.attendance-checklist .attendance-generation-people {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+}
+
+.attendance-checklist-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.show-schedule .attendance-checklist-heading button {
+  margin: 0;
+  padding: 4px 8px;
+}
+
+.show-schedule-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 32%);
+  align-items: start;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.show-calendar,
+.show-schedule-day {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.show-calendar-heading,
+.show-schedule-day-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.show-calendar-heading h3,
+.show-schedule-day-heading h3 {
+  margin: 0;
+}
+
+.show-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--line-strong);
+}
+
+.show-calendar-weekday {
+  padding: 8px;
+  background: var(--surface-2);
+  text-align: center;
+  color: var(--muted);
+}
+
+.show-schedule .show-calendar-day {
+  min-width: 0;
+  min-height: 92px;
+  margin: 0;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: var(--surface);
+}
+
+.show-schedule .show-calendar-day:hover {
+  background: var(--surface-2);
+}
+
+.show-schedule .show-calendar-day[aria-pressed="true"] {
+  border-color: var(--teal);
+}
+
+.show-calendar-day.is-outside .show-calendar-number {
+  color: var(--faint);
+}
+
+.show-calendar-day[aria-current="date"] .show-calendar-number {
+  color: var(--teal);
+}
+
+.show-calendar-event,
+.show-calendar-more {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.show-calendar-event {
+  padding: 3px 4px;
+  border-left: 2px solid var(--teal);
+  background: var(--surface-2);
+}
+
+.show-calendar-event.is-period {
+  border-left-color: var(--yellow);
+}
+
+.show-calendar-more {
+  color: var(--muted);
+}
+
+.show-schedule-day .show-schedule-card {
+  background: var(--surface-2);
+}
