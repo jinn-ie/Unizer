@@ -1,0 +1,122 @@
+.database-heading,
+.database-search,
+.database-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.database-heading h2,
+.database-heading h3 {
+  margin: 0;
+}
+
+.database-page button,
+.database-page input {
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+}
+
+.database-page button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.database-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(106px, 1fr));
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.database-overview button {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+}
+
+.database-overview button[aria-pressed="true"] {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+
+.database-overview strong {
+  font-size: 22px;
+}
+
+.database-records {
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.database-search {
+  justify-content: flex-start;
+  margin: 12px 0;
+}
+
+.database-search input {
+  width: min(100%, 320px);
+}
+
+.database-table {
+  overflow-x: auto;
+}
+
+.database-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.database-table th,
+.database-table td {
+  padding: 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.database-table th {
+  color: var(--muted);
+}
+
+.database-pagination {
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.database-row-actions,
+.database-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.database-row-actions button {
+  white-space: nowrap;
+}
+
+.database-editor {
+  width: min(560px, calc(100% - 32px));
+  max-height: 90vh;
+  padding: 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.database-editor::backdrop {
+  background: rgb(0 0 0 / 65%);
+}
+
+.database-edit-fields {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}

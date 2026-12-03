@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { fetchMembers, fetchReservations, fetchShows, fetchSongMembers, fetchSongs, fetchTimetables } from '../../api'
-import type { Member, Reservation, Show, Song, SongMember, Timetable } from '../../types'
+import type { DatabaseTarget, Member, Reservation, Show, Song, SongMember, Timetable } from '../../types'
 import { parseDateKey, parseLocal, toDateKey } from '../../lib/date'
 import { isAdmin } from '../../lib/permissions'
 import { Toast } from '../../components/Toast'
@@ -52,20 +52,31 @@ interface SongGroup {
 interface Props {
   member: Member | null // 로그인한 부원 (로그인 전이면 null)
   onLogin: () => void // 로그인 화면으로 가기
+  target?: Exclude<DatabaseTarget, { kind: 'reservation' }>
 }
 
-export function DataPage({ member, onLogin }: Props) {
+export function DataPage({ member, onLogin, target }: Props) {
   // 펼친 곡 칩 (한 번에 하나). 한 곡이 여러 공연에 있을 수 있어서 "토글 키:곡 번호"로 구분
   const [openSongKey, setOpenSongKey] = useState<string | null>(null)
   // 공연 토글을 직접 열고 닫은 기록. 기록이 없는 토글은 접힌 채로 시작
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
-  const [editingShow, setEditingShow] = useState<Show | null>(null) // 곡 넣기 · 편집 시트
+  const [showEditor, setEditingShow] = useState<Show | null>() // 곡 넣기 · 편집 시트
   // 곡 탭 맨 위 두 버튼 중 펼친 것 (한 번에 하나만)
   const [panel, setPanel] = useState<'import' | 'show' | null>(null)
-  const [builder, setBuilder] = useState<Builder | null>(null) // 시간표 창
+  const [timetableEditor, setBuilder] = useState<Builder | null>() // 시간표 창
   const [toast, setToast] = useState<{ id: number; message: string } | null>(null)
   const [load, setLoad] = useState<LoadState>({ status: 'loading' })
   const [reloadKey, setReloadKey] = useState(0)
+  const initialShow = target?.kind === 'show' && load.status === 'ready'
+    ? load.shows?.find((show) => show.id === target.id)
+    : undefined
+  const initialTimetable = target?.kind === 'timetable' && load.status === 'ready'
+    ? load.timetables.find((timetable) => timetable.id === target.id)
+    : undefined
+  const editingShow = showEditor === undefined ? initialShow : showEditor
+  const builder: Builder | null | undefined = timetableEditor === undefined && initialTimetable
+    ? { mode: 'edit', timetable: initialTimetable }
+    : timetableEditor
 
   useEffect(() => {
     const controller = new AbortController()
@@ -233,7 +244,7 @@ export function DataPage({ member, onLogin }: Props) {
   )
 
   return (
-    <main className="data">
+    <main className="data songs-page">
       <section className="data-sec">
         <h2>
           곡 <span>{songs.length}곡</span>

@@ -1,5 +1,7 @@
 import type {
   Activity,
+  DatabaseCategory,
+  DatabasePage,
   FeedbackInput,
   ImportSong,
   LoginInput,
@@ -34,6 +36,19 @@ export class HttpError extends Error {
     super(message)
     this.status = status
   }
+}
+
+export function fetchDatabaseTotals(signal?: AbortSignal) {
+  return getJson<Record<DatabaseCategory, number>>('/api/admin/database', signal)
+}
+
+export function fetchDatabasePage(category: DatabaseCategory, query: string, offset: number, limit: number, signal?: AbortSignal) {
+  const params = new URLSearchParams({ q: query, offset: String(offset), limit: String(limit) })
+  return getJson<DatabasePage>(`/api/admin/database/${category}?${params}`, signal)
+}
+
+export function updateDatabaseName(category: 'members' | 'songs' | 'shows', id: number, name: string, gen?: number) {
+  return sendJson<void>(`/api/admin/database/${category}/${id}`, 'PATCH', { name, gen })
 }
 
 async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {

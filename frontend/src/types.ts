@@ -249,3 +249,16 @@ export interface ShowAttendance {
   status: AttendanceStatus
   reason: AttendanceReason | null
 }
+
+// DB 관리 화면에서 공개하는 집계와 검색 결과
+export type DatabaseCategory = 'members' | 'songs' | 'shows' | 'events' | 'attendance' | 'reservations' | 'timetables'
+
+export interface DatabasePage {
+  columns: string[]
+  rows: (string | number | null)[][]
+  total: number
+}
+
+export type DatabaseTarget =
+  | { kind: 'reservation'; id: number; day: string }
+  | { kind: 'timetable' | 'show'; id: number }

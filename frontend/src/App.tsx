@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchCurrentMember } from './api'
-import type { Member } from './types'
+import type { DatabaseTarget, Member } from './types'
 import { LoginPage } from './pages/auth/LoginPage'
 import { MyPage } from './pages/mypage/MyPage'
 import { PersonIcon } from './components/PersonIcon'
@@ -10,33 +10,36 @@ import { SetlistPage } from './pages/setlist/SetlistPage'
 import { ShowSchedulePage } from './pages/showSchedule/ShowSchedulePage'
 import { MyPracticePage } from './pages/mypractice/MyPracticePage'
 import { AdminPage } from './pages/admin/AdminPage'
+import { DatabasePage } from './pages/admin/DatabasePage'
 import { isAdmin } from './lib/permissions'
 import { useDesktopLayout } from './lib/useDesktopLayout'
 
 // account: 상단 사람 버튼 (로그인 전에는 로그인 화면, 로그인 후에는 마이페이지)
 // admin: 관리자에게만 보이는 '관리' 탭 (활동 기록)
-type Tab = 'schedule' | 'songs' | 'mine' | 'account' | 'admin' | 'setlist' | 'show-schedule'
+type Tab = 'schedule' | 'songs' | 'mine' | 'account' | 'admin' | 'setlist' | 'show-schedule' | 'database'
 
 // '의견 보내기' 탭은 잠시 숨겨 뒀어요. (화면 pages/feedback/ 과 백엔드 API 는 그대로 있어요)
 // 다시 보이게 하려면: Tab 에 'feedback' 추가 → 아래 목록에 { key: 'feedback', label: '의견 보내기' }
 // → 화면 그리는 곳에 {tab === 'feedback' && <FeedbackPage />} (import 도 다시)
-const TABS: { key: Tab; label: string; access?: 'admin' | 'preview' }[] = [
+const TABS: { key: Tab; label: string; access?: 'admin' | 'preview' | 'desktop-admin' }[] = [
   { key: 'show-schedule', label: '일정', access: 'preview' },
   { key: 'schedule', label: '연습공간' },
   { key: 'mine', label: '타임픽' },
   { key: 'setlist', label: '리스트', access: 'preview' },
   { key: 'songs', label: '곡' },
   { key: 'admin', label: '관리', access: 'admin' },
+  { key: 'database', label: 'DB관리', access: 'desktop-admin' },
 ]
 
 export default function App() {
   const [selectedTab, setTab] = useState<Tab>('schedule')
+  const [databaseTarget, setDatabaseTarget] = useState<DatabaseTarget>()
   const [member, setMember] = useState<Member | null>(null)
   const desktop = useDesktopLayout()
   const admin = isAdmin(member)
   // 공개 전까지 새 데스크톱 화면과 기능은 관리자 계정에서 확인해요.
   const preview = desktop && admin
-  const access = { admin, preview }
+  const access = { admin, preview, 'desktop-admin': desktop && admin }
   const tabs = TABS.filter((entry) => entry.access === undefined || access[entry.access])
   const tab = tabs.some((t) => t.key === selectedTab) || selectedTab === 'account'
     ? selectedTab
@@ -97,7 +100,10 @@ export default function App() {
             role="tab"
             aria-selected={tab === t.key}
             className={`tab${tab === t.key ? ' is-active' : ''}`}
-            onClick={() => setTab(t.key)}
+            onClick={() => {
+              setDatabaseTarget(undefined)
+              setTab(t.key)
+            }}
           >
             {t.label}
           </button>
@@ -105,8 +111,10 @@ export default function App() {
       </nav>
 
       {/* 연습 · 시간표는 로그인한 사람만 등록하고, 등록한 사람(과 관리자)만 고칠 수 있어요. */}
-      {tab === 'schedule' && <SchedulePage member={member} desktop={preview} onLogin={() => setTab('account')} />}
-      {tab === 'songs' && <DataPage member={member} onLogin={() => setTab('account')} />}
+      {tab === 'schedule' && <SchedulePage member={member} desktop={preview} onLogin={() => setTab('account')}
+        target={preview && databaseTarget?.kind === 'reservation' ? databaseTarget : undefined} />}
+      {tab === 'songs' && <DataPage member={member} onLogin={() => setTab('account')}
+        target={preview && databaseTarget?.kind !== 'reservation' ? databaseTarget : undefined} />}
       {tab === 'setlist' && <SetlistPage />}
       {tab === 'show-schedule' && <ShowSchedulePage member={member} onLogin={() => setTab('account')} />}
       {/* 다른 부원으로 로그인하면 처음부터 다시 불러오게 key 로 구분 */}
@@ -123,6 +131,10 @@ export default function App() {
         />
       )}
       {tab === 'admin' && <AdminPage />}
+      {tab === 'database' && <DatabasePage onManage={(tab, target) => {
+        setDatabaseTarget(target)
+        setTab(tab)
+      }} />}
       {tab === 'account' && member && <MyPage member={member} onLogout={() => setMember(null)} />}
       {/* 로그인 화면은 다른 탭에 다녀와도 입력한 값이 남게 숨겨만 둬요. */}
       <LoginPage

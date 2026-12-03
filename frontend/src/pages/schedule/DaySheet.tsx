@@ -18,6 +18,7 @@ import './DaySheet.css'
 interface Props {
   day: Date
   focusKey?: string
+  initialEditKey?: string
   items: ScheduleItem[]
   notes: Note[] // 이 날의 메모
   member: Member | null // 로그인한 부원 (로그인 전이면 null)
@@ -33,10 +34,10 @@ function creatorLabel(r: Reservation): string | null {
   return null
 }
 
-export function DaySheet({ day, focusKey, items, notes, member, onLogin, onClose, onChanged }: Props) {
+export function DaySheet({ day, focusKey, initialEditKey, items, notes, member, onLogin, onClose, onChanged }: Props) {
   const focusRef = useRef<HTMLLIElement>(null)
   const [activeKey, setActiveKey] = useState<string | null>(null) // 수정/삭제 버튼이 열린 연습
-  const [editKey, setEditKey] = useState<string | null>(null) // 입력창으로 바뀐 연습
+  const [editKey, setEditKey] = useState<string | null>(initialEditKey ?? null) // 입력창으로 바뀐 연습
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -120,7 +121,7 @@ export function DaySheet({ day, focusKey, items, notes, member, onLogin, onClose
               const creator = creatorLabel(r)
 
               // 수정 중: 같은 자리에 기존 값이 채워진 입력 박스
-              if (it.key === editKey) {
+              if (it.key === editKey && canChange) {
                 return (
                   <li key={it.key} className={`sheet-edit${newSpace ? ' is-new-space' : ''}`}>
                     <PracticeBox
