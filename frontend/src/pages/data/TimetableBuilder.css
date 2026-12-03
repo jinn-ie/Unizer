@@ -27,6 +27,13 @@
   flex-shrink: 0;
 }
 
+@media (min-width: 1024px) {
+  body:has(.app.desktop-preview) .tb {
+    max-width: 1200px;
+    padding-block: 24px;
+  }
+}
+
 /* 끄는 중: 글자 선택 · 손가락 메뉴 막기 */
 body.tb-dragging,
 body.tb-dragging * {

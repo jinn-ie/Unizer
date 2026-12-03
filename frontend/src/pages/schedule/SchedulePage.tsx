@@ -28,11 +28,12 @@ function initialWeek(): Date {
 }
 
 interface Props {
+  desktop: boolean
   member: Member | null // 로그인한 부원 (로그인 전이면 null)
   onLogin: () => void // 로그인 화면으로 가기
 }
 
-export function SchedulePage({ member, onLogin }: Props) {
+export function SchedulePage({ member, desktop, onLogin }: Props) {
   const [weekStart, setWeekStart] = useState(initialWeek)
   const [load, setLoad] = useState<LoadState>({ status: 'loading' })
   const [reloadKey, setReloadKey] = useState(0)
@@ -124,27 +125,30 @@ export function SchedulePage({ member, onLogin }: Props) {
         </ul>
       </aside>
 
-      <WeekNav
-        weekStart={weekStart}
-        isThisWeek={isThisWeek}
-        onShift={shiftWeek}
-        onToday={() => setWeekStart(thisWeek)}
-      />
+      <div className="schedule-toolbar">
+        <WeekNav
+          weekStart={weekStart}
+          isThisWeek={isThisWeek}
+          onShift={shiftWeek}
+          onToday={() => setWeekStart(thisWeek)}
+        />
 
-      <ul className="legend" aria-label="공간 색상 (날짜 칸 안 왼쪽부터)">
-        {SPACES.map((s) => (
-          <li key={s.key}>
-            <i style={{ background: s.color }} />
-            {s.label}
-          </li>
-        ))}
-      </ul>
+        <ul className="legend" aria-label={desktop ? '공간 색상' : '공간 색상 (날짜 칸 안 왼쪽부터)'}>
+          {SPACES.map((s) => (
+            <li key={s.key}>
+              <i style={{ background: s.color }} />
+              {s.label}
+            </li>
+          ))}
+        </ul>
+      </div>
 
       <main className="cal-wrap" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <WeekCalendar
           weekStart={weekStart}
           items={items}
           now={now}
+          layout={desktop ? 'single' : 'spaces'}
           onSelectDay={(day, focusKey) => setSheet({ day, focusKey })}
         />
 

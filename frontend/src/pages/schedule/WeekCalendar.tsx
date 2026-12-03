@@ -36,7 +36,7 @@ interface Props {
   now: Date
   onSelectDay: (day: Date, focusKey?: string) => void
   // spaces: 날짜 칸을 공간 수만큼 세로줄로 나눔 ('연습 공간', 기본값)
-  // single: 날짜마다 한 칸, 색으로 공간 구분 + 막대 안에 곡명 · 공간 (예전 '내 연습' 화면용, 지금은 쓰는 곳 없음)
+  // single: 날짜마다 한 칸, 색으로 공간 구분 + 막대 안에 곡명 · 공간 (데스크톱)
   layout?: 'spaces' | 'single'
 }
 
@@ -223,6 +223,7 @@ export function WeekCalendar({ weekStart, items, now, onSelectDay, layout = 'spa
                       type="button"
                       className="cal-block"
                       aria-label={`${s.item.title} ${s.item.space}`}
+                      title={single ? `${s.item.title} · ${SPACES[s.space].label}` : undefined}
                       style={
                         {
                           top: toY(s.startMin) + 1,

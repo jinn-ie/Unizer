@@ -9,6 +9,7 @@ import { DataPage } from './pages/data/DataPage'
 import { MyPracticePage } from './pages/mypractice/MyPracticePage'
 import { AdminPage } from './pages/admin/AdminPage'
 import { isAdmin } from './lib/permissions'
+import { useDesktopLayout } from './lib/useDesktopLayout'
 
 // account: 상단 사람 버튼 (로그인 전에는 로그인 화면, 로그인 후에는 마이페이지)
 // admin: 관리자에게만 보이는 '관리' 탭 (활동 기록)
@@ -17,20 +18,25 @@ type Tab = 'schedule' | 'songs' | 'mine' | 'account' | 'admin'
 // '의견 보내기' 탭은 잠시 숨겨 뒀어요. (화면 pages/feedback/ 과 백엔드 API 는 그대로 있어요)
 // 다시 보이게 하려면: Tab 에 'feedback' 추가 → 아래 목록에 { key: 'feedback', label: '의견 보내기' }
 // → 화면 그리는 곳에 {tab === 'feedback' && <FeedbackPage />} (import 도 다시)
-const TABS: { key: Tab; label: string }[] = [
-  { key: 'schedule', label: '연습 공간' },
+const TABS: { key: Tab; label: string; access?: 'admin' }[] = [
+  { key: 'schedule', label: '연습공간' },
   { key: 'mine', label: '타임픽' },
   { key: 'songs', label: '곡' },
+  { key: 'admin', label: '관리', access: 'admin' },
 ]
-const ADMIN_TAB: { key: Tab; label: string } = { key: 'admin', label: '관리' }
 
 export default function App() {
   const [selectedTab, setTab] = useState<Tab>('schedule')
   const [member, setMember] = useState<Member | null>(null)
-  // 관리 탭은 관리자에게만. 관리 탭에 있다가 로그아웃하면 '연습 공간'으로 보여줘요.
+  const desktop = useDesktopLayout()
   const admin = isAdmin(member)
-  const tabs = admin ? [...TABS, ADMIN_TAB] : TABS
-  const tab: Tab = selectedTab === 'admin' && !admin ? 'schedule' : selectedTab
+  // 공개 전까지 새 데스크톱 화면과 기능은 관리자 계정에서 확인해요.
+  const preview = desktop && admin
+  const access = { admin }
+  const tabs = TABS.filter((entry) => entry.access === undefined || access[entry.access])
+  const tab = tabs.some((t) => t.key === selectedTab) || selectedTab === 'account'
+    ? selectedTab
+    : 'schedule'
   const [sessionStatus, setSessionStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [sessionAttempt, setSessionAttempt] = useState(0)
 
@@ -54,7 +60,7 @@ export default function App() {
   }
 
   return (
-    <div className="app">
+    <div className={`app${preview ? ' desktop-preview' : ''}`}>
       <header className="top">
         <img src="/logo.png" alt="UCDC" className="top-logo" />
         <div className="top-title">
@@ -95,7 +101,7 @@ export default function App() {
       </nav>
 
       {/* 연습 · 시간표는 로그인한 사람만 등록하고, 등록한 사람(과 관리자)만 고칠 수 있어요. */}
-      {tab === 'schedule' && <SchedulePage member={member} onLogin={() => setTab('account')} />}
+      {tab === 'schedule' && <SchedulePage member={member} desktop={preview} onLogin={() => setTab('account')} />}
       {tab === 'songs' && <DataPage member={member} onLogin={() => setTab('account')} />}
       {/* 다른 부원으로 로그인하면 처음부터 다시 불러오게 key 로 구분 */}
       {tab === 'mine' && (
