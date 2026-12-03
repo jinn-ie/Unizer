@@ -103,6 +103,57 @@ def fill_reservation_created_by_with_leader(conn) -> bool:
     """))
     return result.rowcount > 0
 
+def allow_unlinked_club_events(conn) -> bool:
+    """동아리 일정의 공연 연결을 선택 사항으로 바꾸고 직접 입력한 제목을 저장"""
+    if has_column(conn, "show_events", "title"):
+        return False
+
+    # SQLite에서는 컬럼의 NOT NULL 제약을 직접 해제할 수 없어요.
+    # 출석을 새 일정 테이블로 먼저 복사해서 기존 일정을 옮길 때 출석이 지워지지 않게 해요.
+    with conn.begin_nested():
+        conn.exec_driver_sql("""
+            CREATE TABLE show_events_new (
+                id INTEGER NOT NULL PRIMARY KEY,
+                show_id INTEGER REFERENCES shows(id) ON DELETE RESTRICT,
+                kind VARCHAR(16) NOT NULL,
+                title VARCHAR(100),
+                starts_at DATETIME NOT NULL,
+                ends_at DATETIME,
+                memo VARCHAR(300) NOT NULL
+            )
+        """)
+        conn.exec_driver_sql("""
+            CREATE TABLE show_attendance_new (
+                event_id INTEGER NOT NULL REFERENCES show_events_new(id) ON DELETE CASCADE,
+                member_id INTEGER NOT NULL REFERENCES members(id),
+                status VARCHAR(7) NOT NULL,
+                PRIMARY KEY (event_id, member_id)
+            )
+        """)
+        conn.exec_driver_sql("""
+            INSERT INTO show_events_new (id, show_id, kind, starts_at, ends_at, memo)
+            SELECT id, show_id, kind, starts_at, ends_at, memo FROM show_events
+        """)
+        conn.exec_driver_sql("""
+            INSERT INTO show_attendance_new (event_id, member_id, status)
+            SELECT event_id, member_id, status FROM show_attendance
+        """)
+        conn.exec_driver_sql("DROP TABLE show_attendance")
+        conn.exec_driver_sql("DROP TABLE show_events")
+        conn.exec_driver_sql("ALTER TABLE show_events_new RENAME TO show_events")
+        conn.exec_driver_sql("ALTER TABLE show_attendance_new RENAME TO show_attendance")
+        conn.exec_driver_sql("CREATE INDEX ix_show_events_show_id ON show_events (show_id)")
+    return True
+
+
+def add_show_attendance_reason(conn) -> bool:
+    """공연 출석에 지각·결석 사유 추가"""
+    if has_column(conn, "show_attendance", "reason"):
+        return False
+    conn.exec_driver_sql("ALTER TABLE show_attendance ADD COLUMN reason VARCHAR(9)")
+    return True
+
+
 STEPS = [
     # add_reservation_memo,
     move_passwords_to_members,
@@ -110,6 +161,8 @@ STEPS = [
     add_reservation_created_by,
     add_note_created_by,
     fill_reservation_created_by_with_leader,
+    allow_unlinked_club_events,
+    add_show_attendance_reason,
 ]
 
 

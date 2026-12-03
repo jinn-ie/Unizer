@@ -265,3 +265,54 @@ class ActivityLog(Base):
     def member_name(self) -> str | None:
         """화면에 보낼 이름 (예: "42기 이서진"). 로그인 안 하고 한 일이면 None"""
         return f"{self.member.gen}기 {self.member.name}" if self.member else None
+
+
+# 동아리 일정과 부원별 출석 기록
+class ShowEventKind(enum.StrEnum):
+    GENERAL = "일반 일정"
+    FIRST_SONGS = "1차 발표"
+    SECOND_SONGS = "2차 발표"
+    ANNOUNCEMENT = "최종발표"
+    FINAL_REHEARSAL = "최종 리허설"
+    EVE_REHEARSAL = "전날리허설"
+    COSTUME = "의상돌리기"
+    SHOES = "신발돌리기"
+    BASICS = "기본기"
+    RUN_THROUGH = "돌리기"
+    ENTRY = "엔트리"
+    FIRST_HALF = "상반기 총회"
+    SECOND_HALF = "하반기 총회"
+    EXTERNAL_SHOW = "외부공연"
+
+
+class AttendanceStatus(enum.StrEnum):
+    PENDING = "미기록"
+    PRESENT = "출석"
+    LATE = "지각"
+    ABSENT = "결석"
+
+
+class AttendanceReason(enum.StrEnum):
+    JEONGANHI = "정않이"
+    UNEXCUSED = "무단"
+
+
+class ShowEvent(Base):
+    __tablename__ = "show_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    show_id: Mapped[int | None] = mapped_column(ForeignKey("shows.id", ondelete="RESTRICT"), index=True)
+    kind: Mapped[ShowEventKind] = mapped_column(SAEnum(ShowEventKind))
+    title: Mapped[str | None] = mapped_column(String(100))
+    starts_at: Mapped[datetime]
+    ends_at: Mapped[datetime | None]
+    memo: Mapped[str] = mapped_column(String(300), default="")
+
+
+class ShowAttendance(Base):
+    __tablename__ = "show_attendance"
+
+    event_id: Mapped[int] = mapped_column(ForeignKey("show_events.id", ondelete="CASCADE"), primary_key=True)
+    member_id: Mapped[int] = mapped_column(ForeignKey("members.id"), primary_key=True)
+    status: Mapped[AttendanceStatus] = mapped_column(SAEnum(AttendanceStatus))
+    reason: Mapped[AttendanceReason | None] = mapped_column(SAEnum(AttendanceReason))
