@@ -249,3 +249,35 @@
 .show-schedule-day .show-schedule-card {
   background: var(--surface-2);
 }
+
+@media (max-width: 1023px) {
+  .show-schedule-layout,
+  .show-schedule-date-time {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .show-schedule-form fieldset {
+    min-inline-size: 0;
+  }
+
+  .show-schedule-fields input {
+    max-width: 100%;
+  }
+
+  .show-calendar {
+    padding: 8px;
+  }
+
+  .show-calendar-weekday {
+    padding: 6px 0;
+  }
+
+  .show-schedule .show-calendar-day {
+    min-height: 64px;
+    padding: 3px;
+  }
+
+  .show-schedule-card {
+    overflow-wrap: anywhere;
+  }
+}

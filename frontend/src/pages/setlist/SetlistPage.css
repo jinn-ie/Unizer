@@ -207,3 +207,14 @@
 .setlist-order li::marker {
   color: var(--teal);
 }
+
+@media (max-width: 1023px) {
+  .setlist-external,
+  .setlist-songs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .setlist-panel {
+    padding: 14px;
+  }
+}
