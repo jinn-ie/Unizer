@@ -104,7 +104,7 @@ def fill_reservation_created_by_with_leader(conn) -> bool:
     return result.rowcount > 0
 
 def allow_unlinked_club_events(conn) -> bool:
-    """동아리 일정의 공연 연결을 선택 사항으로 바꾸고 직접 입력한 제목을 저장"""
+    """2026-12-04 개발 중 로컬 DB용: 동아리 일정의 공연 연결을 선택 사항으로 바꾸고 제목 필드를 추가해요."""
     if has_column(conn, "show_events", "title"):
         return False
 
@@ -147,7 +147,7 @@ def allow_unlinked_club_events(conn) -> bool:
 
 
 def add_show_attendance_reason(conn) -> bool:
-    """공연 출석에 지각·결석 사유 추가"""
+    """2026-12-04 개발 중 로컬 DB용: 공연 출석에 지각·결석 사유를 추가해요."""
     if has_column(conn, "show_attendance", "reason"):
         return False
     conn.exec_driver_sql("ALTER TABLE show_attendance ADD COLUMN reason VARCHAR(9)")
