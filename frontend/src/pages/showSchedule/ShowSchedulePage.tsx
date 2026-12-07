@@ -98,10 +98,12 @@ function Schedule({ member, members, onLogin }: {
 }
 
 export function ShowSchedulePage({ member, onLogin }: { member: Member | null; onLogin: () => void }) {
+  const manager = canViewGenTimepick(member)
   const [members, setMembers] = useState<Member[]>()
   const [error, setError] = useState(false)
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
+    if (!manager) return
     const controller = new AbortController()
     fetchMembers(controller.signal)
       .then(setMembers)
@@ -109,16 +111,16 @@ export function ShowSchedulePage({ member, onLogin }: { member: Member | null; o
         if (!controller.signal.aborted) setError(true)
       })
     return () => controller.abort()
-  }, [attempt])
+  }, [manager, attempt])
   return (
     <main className="data show-schedule">
       <h2>UCDC 일정</h2>
-      {!members && !error && <p role="status">일정 정보를 불러오는 중이에요.</p>}
-      {error && <p role="alert">일정 정보를 불러오지 못했어요. <button type="button" onClick={() => {
+      {manager && !members && !error && <p role="status">부원 명단을 불러오는 중이에요.</p>}
+      {manager && error && <p role="alert">부원 명단을 불러오지 못했어요. <button type="button" onClick={() => {
         setError(false)
         setAttempt((count) => count + 1)
       }}>다시 시도</button></p>}
-      {members && <Schedule member={member} members={members} onLogin={onLogin} />}
+      {(!manager || members) && <Schedule member={member} members={members ?? []} onLogin={onLogin} />}
     </main>
   )
 }

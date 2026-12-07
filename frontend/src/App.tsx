@@ -21,11 +21,11 @@ type Tab = 'schedule' | 'songs' | 'mine' | 'account' | 'admin' | 'setlist' | 'sh
 // '의견 보내기' 탭은 잠시 숨겨 뒀어요. (화면 pages/feedback/ 과 백엔드 API 는 그대로 있어요)
 // 다시 보이게 하려면: Tab 에 'feedback' 추가 → 아래 목록에 { key: 'feedback', label: '의견 보내기' }
 // → 화면 그리는 곳에 {tab === 'feedback' && <FeedbackPage />} (import 도 다시)
-const TABS: { key: Tab; label: string; access?: 'admin' | 'preview' | 'desktop-admin' }[] = [
-  { key: 'show-schedule', label: '일정', access: 'preview' },
+const TABS: { key: Tab; label: string; access?: 'admin' | 'desktop-admin' }[] = [
+  { key: 'show-schedule', label: '일정' },
   { key: 'schedule', label: '연습공간' },
   { key: 'mine', label: '타임픽' },
-  { key: 'setlist', label: '리스트', access: 'preview' },
+  { key: 'setlist', label: '리스트' },
   { key: 'songs', label: '곡' },
   { key: 'admin', label: '관리', access: 'admin' },
   { key: 'database', label: 'DB관리', access: 'desktop-admin' },
@@ -37,9 +37,8 @@ export default function App() {
   const [member, setMember] = useState<Member | null>(null)
   const desktop = useDesktopLayout()
   const admin = isAdmin(member)
-  // 공개 전까지 새 데스크톱 화면과 기능은 관리자 계정에서 확인해요.
-  const preview = desktop && admin
-  const access = { admin, preview, 'desktop-admin': desktop && admin }
+  const desktopAdmin = desktop && admin
+  const access = { admin, 'desktop-admin': desktopAdmin }
   const tabs = TABS.filter((entry) => entry.access === undefined || access[entry.access])
   const tab = tabs.some((t) => t.key === selectedTab) || selectedTab === 'account'
     ? selectedTab
@@ -67,7 +66,7 @@ export default function App() {
   }
 
   return (
-    <div className={`app${preview ? ' desktop-preview' : ''}`}>
+    <div className={`app${desktop ? ' desktop-preview' : ''}`}>
       <header className="top">
         <img src="/logo.png" alt="UCDC" className="top-logo" />
         <div className="top-title">
@@ -111,10 +110,10 @@ export default function App() {
       </nav>
 
       {/* 연습 · 시간표는 로그인한 사람만 등록하고, 등록한 사람(과 관리자)만 고칠 수 있어요. */}
-      {tab === 'schedule' && <SchedulePage member={member} desktop={preview} onLogin={() => setTab('account')}
-        target={preview && databaseTarget?.kind === 'reservation' ? databaseTarget : undefined} />}
+      {tab === 'schedule' && <SchedulePage member={member} desktop={desktop} onLogin={() => setTab('account')}
+        target={desktopAdmin && databaseTarget?.kind === 'reservation' ? databaseTarget : undefined} />}
       {tab === 'songs' && <DataPage member={member} onLogin={() => setTab('account')}
-        target={preview && databaseTarget?.kind !== 'reservation' ? databaseTarget : undefined} />}
+        target={desktopAdmin && databaseTarget?.kind !== 'reservation' ? databaseTarget : undefined} />}
       {tab === 'setlist' && <SetlistPage />}
       {tab === 'show-schedule' && <ShowSchedulePage member={member} onLogin={() => setTab('account')} />}
       {/* 다른 부원으로 로그인하면 처음부터 다시 불러오게 key 로 구분 */}
