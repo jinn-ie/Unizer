@@ -1,20 +1,14 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, NaiveDatetime, model_validator
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.sqlite import insert
 
 from app.models import AttendanceReason, AttendanceStatus, Member, Show, ShowAttendance, ShowEvent, ShowEventKind
-from app.routers.auth import Db, SessionCookie, logged_in_member, require_admin
+from app.routers.auth import Db, SessionCookie, logged_in_member
 
 
-# 일정 화면 공개 전에는 이 API 전체를 관리자만 사용할 수 있어요.
-def require_schedule_preview(db: Db, token: SessionCookie = None) -> None:
-    require_admin(db, token)
-
-
-router = APIRouter(
-    prefix="/api/show-schedule", tags=["UCDC 일정"], dependencies=[Depends(require_schedule_preview)],
-)
+# 일정 조회는 공개하고, 출석 조회와 변경 권한은 각 API에서 확인해요.
+router = APIRouter(prefix="/api/show-schedule", tags=["UCDC 일정"])
 
 
 class ShowEventInput(BaseModel):
