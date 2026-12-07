@@ -2,7 +2,7 @@ from sqlalchemy import String, case, cast, func, select
 
 from app.models import (
     AttendanceReason, AttendanceStatus, Member, Reservation, Show, ShowAttendance,
-    ShowEvent, ShowEventKind, ShowSong, Song, SongMember, Timetable,
+    ShowEvent, ShowEventKind, ShowSong, Song, SongMember, Space, Timetable,
 )
 
 # 관리자 화면에 필요한 필드만 명시적으로 조회해요.
@@ -61,8 +61,10 @@ def database_views():
         ),
         "reservations": (
             ["번호", "연습 이름", "공간", "시작", "종료"],
-            select(Reservation.id, func.coalesce(Song.title, Reservation.title), Reservation.space,
-                   Reservation.start_at, Reservation.end_at).outerjoin(Song, Song.id == Reservation.song_id),
+            select(
+                Reservation.id, func.coalesce(Song.title, Reservation.title),
+                enum_text(Reservation.space, Space), Reservation.start_at, Reservation.end_at,
+            ).outerjoin(Song, Song.id == Reservation.song_id),
             (Reservation.start_at.desc(), Reservation.id.desc()),
         ),
         "timetables": (
