@@ -217,6 +217,34 @@
   color: var(--white);
 }
 
+@media (min-width: 1024px) {
+  .desktop-preview .schedule-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 16px 0 12px;
+  }
+
+  .desktop-preview .schedule-toolbar .week-nav {
+    flex: 0 1 360px;
+    margin: 0;
+  }
+
+  .desktop-preview .schedule-toolbar .week-label {
+    white-space: nowrap;
+  }
+
+  .desktop-preview .schedule-toolbar .legend {
+    gap: 16px;
+    margin: 0;
+  }
+
+  .desktop-preview .week-nav .icon-btn:hover {
+    background: var(--surface-2);
+  }
+}
+
 /* 아주 좁은 화면(320px 등) 대응 */
 @media (max-width: 360px) {
   .legend {

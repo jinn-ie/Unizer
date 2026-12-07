@@ -65,7 +65,7 @@ button {
   cursor: pointer;
 }
 
-/* ── 레이아웃 (모바일 퍼스트, PC 에서는 가운데 정렬) ── */
+/* ── 레이아웃 (모바일 퍼스트) ── */
 /* 화면 높이에 딱 맞추고, 캘린더 시간 영역만 스크롤 */
 .app {
   max-width: 480px;
@@ -153,6 +153,50 @@ button {
   color: var(--faint);
 }
 
+@media (min-width: 1024px) {
+  .app.desktop-preview {
+    --pad: 28px;
+    --time-col: 56px;
+    max-width: 1440px;
+    padding-top: 24px;
+    padding-bottom: 24px;
+  }
+
+  .desktop-preview .top {
+    gap: 14px;
+  }
+
+  .desktop-preview .tabs {
+    gap: 8px;
+    margin-top: 20px;
+  }
+
+  .desktop-preview .tab {
+    height: 40px;
+    padding-inline: 22px;
+    color: var(--muted);
+  }
+
+  .desktop-preview .tab:hover {
+    color: var(--white);
+  }
+
+  .desktop-preview .tab.is-active {
+    color: var(--teal);
+  }
+
+  .desktop-preview button:focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: -2px;
+  }
+
+  .desktop-preview .data > .login-card,
+  .desktop-preview .data.mypage {
+    width: 100%;
+    max-width: 480px;
+    margin-inline: auto;
+  }
+}
 
 /* ── 탭 화면 공통: 스크롤되는 본문 (데이터 · 의견 보내기) ── */
 .app > .data {

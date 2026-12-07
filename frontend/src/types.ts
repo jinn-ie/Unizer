@@ -36,7 +36,7 @@ export interface Member {
   id: number
   gen: number // 기수 (42, 43 …)
   name: string
-  // 관리자 여부 (지금은 42기 이서진만). /api/auth/me 에서만 와요.
+  // 관리자 여부. /api/auth/me 에서만 와요.
   is_admin?: boolean
   // 기수 전체 타임픽을 볼 수 있나요? (관리자 + 회장단)
   can_view_gen_timepick?: boolean
@@ -219,3 +219,46 @@ export interface Activity {
   action: string // 로그인 · 로그인 실패 · 로그아웃 · 등록 · 수정 · 삭제 · 저장 …
   summary: string // 한 줄 요약
 }
+// 정규 공연 일정과 출석
+export const SHOW_EVENT_KINDS = [
+  '일반 일정', '1차 발표', '2차 발표', '최종발표', '최종 리허설', '전날리허설',
+  '의상돌리기', '신발돌리기', '기본기', '돌리기', '엔트리',
+  '상반기 총회', '하반기 총회', '외부공연',
+] as const
+
+export const ATTENDANCE_STATUSES = ['미기록', '출석', '지각', '결석'] as const
+export type AttendanceStatus = typeof ATTENDANCE_STATUSES[number]
+export const ATTENDANCE_REASONS = ['정않이', '무단'] as const
+export type AttendanceReason = typeof ATTENDANCE_REASONS[number]
+
+export interface ShowEventInput {
+  kind: typeof SHOW_EVENT_KINDS[number]
+  show_id: number | null
+  title: string | null
+  starts_at: string
+  ends_at: string | null
+  memo: string
+}
+
+export interface ShowEvent extends ShowEventInput {
+  id: number
+}
+
+export interface ShowAttendance {
+  member_id: number
+  status: AttendanceStatus
+  reason: AttendanceReason | null
+}
+
+// DB 관리 화면에서 공개하는 집계와 검색 결과
+export type DatabaseCategory = 'members' | 'songs' | 'shows' | 'events' | 'attendance' | 'reservations' | 'timetables'
+
+export interface DatabasePage {
+  columns: string[]
+  rows: (string | number | null)[][]
+  total: number
+}
+
+export type DatabaseTarget =
+  | { kind: 'reservation'; id: number; day: string }
+  | { kind: 'timetable' | 'show'; id: number }

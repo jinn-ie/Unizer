@@ -1,5 +1,7 @@
 import type {
   Activity,
+  DatabaseCategory,
+  DatabasePage,
   FeedbackInput,
   ImportSong,
   LoginInput,
@@ -21,6 +23,9 @@ import type {
   TimepickWeeklyCell,
   Timetable,
   TimetableInput,
+  ShowAttendance,
+  ShowEvent,
+  ShowEventInput,
 } from './types'
 
 // 서버가 오류로 답했을 때: 문구 + HTTP 상태 번호 (401 = 로그인 필요, 403 = 권한 없음 …)
@@ -31,6 +36,19 @@ export class HttpError extends Error {
     super(message)
     this.status = status
   }
+}
+
+export function fetchDatabaseTotals(signal?: AbortSignal) {
+  return getJson<Record<DatabaseCategory, number>>('/api/admin/database', signal)
+}
+
+export function fetchDatabasePage(category: DatabaseCategory, query: string, offset: number, limit: number, signal?: AbortSignal) {
+  const params = new URLSearchParams({ q: query, offset: String(offset), limit: String(limit) })
+  return getJson<DatabasePage>(`/api/admin/database/${category}?${params}`, signal)
+}
+
+export function updateDatabaseName(category: 'members' | 'songs' | 'shows', id: number, name: string, gen?: number) {
+  return sendJson<void>(`/api/admin/database/${category}/${id}`, 'PATCH', { name, gen })
 }
 
 async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
@@ -45,6 +63,30 @@ export function fetchReservations(signal?: AbortSignal) {
 
 export function fetchMembers(signal?: AbortSignal) {
   return getJson<Member[]>('/api/members', signal)
+}
+
+export function fetchShowEvents(signal?: AbortSignal) {
+  return getJson<ShowEvent[]>('/api/show-schedule/events', signal)
+}
+
+export function fetchShowEvent(eventId: number, signal?: AbortSignal) {
+  return getJson<ShowEvent>(`/api/show-schedule/events/${eventId}`, signal)
+}
+
+export function saveShowEvent(event: ShowEventInput, eventId?: number) {
+  if (eventId !== undefined) return sendJson<ShowEvent>(`/api/show-schedule/events/${eventId}`, 'PUT', event)
+  return sendJson<ShowEvent>('/api/show-schedule/events', 'POST', event)
+}
+
+export function fetchShowAttendance(eventId: number, signal?: AbortSignal) {
+  return getJson<ShowAttendance[]>(`/api/show-schedule/events/${eventId}/attendance`, signal)
+}
+
+export function saveShowAttendance(eventId: number, records: ShowAttendance[], removeMemberIds: number[]) {
+  return sendJson<void>(`/api/show-schedule/events/${eventId}/attendance`, 'PUT', {
+    records,
+    remove_member_ids: removeMemberIds,
+  })
 }
 
 export function fetchSongs(signal?: AbortSignal) {

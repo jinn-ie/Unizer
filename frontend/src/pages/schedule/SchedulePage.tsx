@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { fetchNotes, fetchReservations } from '../../api'
-import type { Member, Note, Reservation } from '../../types'
+import type { DatabaseTarget, Member, Note, Reservation } from '../../types'
 import { SPACES } from '../../lib/spaces'
 import {
   addDays,
@@ -28,16 +28,23 @@ function initialWeek(): Date {
 }
 
 interface Props {
+  desktop: boolean
+  target?: Extract<DatabaseTarget, { kind: 'reservation' }>
   member: Member | null // 로그인한 부원 (로그인 전이면 null)
   onLogin: () => void // 로그인 화면으로 가기
 }
 
-export function SchedulePage({ member, onLogin }: Props) {
-  const [weekStart, setWeekStart] = useState(initialWeek)
+export function SchedulePage({ member, desktop, onLogin, target }: Props) {
+  const focusedDay = target ? parseDateKey(target.day) : null
+  const [weekStart, setWeekStart] = useState(() => focusedDay ? startOfWeek(focusedDay) : initialWeek())
   const [load, setLoad] = useState<LoadState>({ status: 'loading' })
   const [reloadKey, setReloadKey] = useState(0)
   const [now, setNow] = useState(() => new Date())
-  const [sheet, setSheet] = useState<{ day: Date; focusKey?: string } | null>(null)
+  const [sheet, setSheet] = useState<{ day: Date; focusKey?: string; editKey?: string } | null>(() => {
+    if (!target || !focusedDay) return null
+    const key = `r-${target.id}`
+    return { day: focusedDay, focusKey: key, editKey: key }
+  })
   const [noticeOpen, setNoticeOpen] = useState(false) // 이용 안내: 처음엔 접힌 한 줄 (달력을 넓게)
 
   // 연습 + 메모 API 를 동시에 호출하고, 다 오면 화면에 반영
@@ -124,27 +131,30 @@ export function SchedulePage({ member, onLogin }: Props) {
         </ul>
       </aside>
 
-      <WeekNav
-        weekStart={weekStart}
-        isThisWeek={isThisWeek}
-        onShift={shiftWeek}
-        onToday={() => setWeekStart(thisWeek)}
-      />
+      <div className="schedule-toolbar">
+        <WeekNav
+          weekStart={weekStart}
+          isThisWeek={isThisWeek}
+          onShift={shiftWeek}
+          onToday={() => setWeekStart(thisWeek)}
+        />
 
-      <ul className="legend" aria-label="공간 색상 (날짜 칸 안 왼쪽부터)">
-        {SPACES.map((s) => (
-          <li key={s.key}>
-            <i style={{ background: s.color }} />
-            {s.label}
-          </li>
-        ))}
-      </ul>
+        <ul className="legend" aria-label={desktop ? '공간 색상' : '공간 색상 (날짜 칸 안 왼쪽부터)'}>
+          {SPACES.map((s) => (
+            <li key={s.key}>
+              <i style={{ background: s.color }} />
+              {s.label}
+            </li>
+          ))}
+        </ul>
+      </div>
 
       <main className="cal-wrap" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <WeekCalendar
           weekStart={weekStart}
           items={items}
           now={now}
+          layout={desktop ? 'single' : 'spaces'}
           onSelectDay={(day, focusKey) => setSheet({ day, focusKey })}
         />
 
@@ -174,6 +184,7 @@ export function SchedulePage({ member, onLogin }: Props) {
         <DaySheet
           day={sheet.day}
           focusKey={sheet.focusKey}
+          initialEditKey={sheet.editKey}
           items={items}
           notes={notes.filter((n) => n.date_on === toDateKey(sheet.day))}
           member={member}

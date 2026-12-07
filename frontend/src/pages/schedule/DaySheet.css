@@ -36,6 +36,24 @@
   background: rgba(255, 255, 255, 0.2);
 }
 
+@media (min-width: 1024px) {
+  .desktop-preview .sheet-root {
+    align-items: center;
+  }
+
+  .desktop-preview .sheet {
+    max-width: 640px;
+    padding-top: 16px;
+    border: 1px solid var(--line-strong);
+    border-radius: 20px;
+    animation: fade-in 0.18s ease-out;
+  }
+
+  .desktop-preview .sheet-handle {
+    display: none;
+  }
+}
+
 .sheet-head {
   display: flex;
   align-items: center;

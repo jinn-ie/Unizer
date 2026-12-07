@@ -2,10 +2,11 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Show, ShowSong, Song
+from app.models import Show, ShowEvent, ShowSong, Song
 from app.routers.auth import SessionCookie, optional_member
 from app.schemas import ShowIn, ShowRead
 from app.services.activity import change_summary, log
@@ -87,6 +88,13 @@ def update_show(show_id: int, data: ShowIn, db: Annotated[Session, Depends(get_d
 @router.delete("/{show_id}", status_code=204)                 # → DELETE /api/shows/{id}
 def delete_show(show_id: int, db: Annotated[Session, Depends(get_db)], token: SessionCookie = None):
     show = get_or_404(db, show_id)
+    error = HTTPException(409, "공연 일정이 등록된 공연은 삭제할 수 없어요.")
+    if db.scalar(select(ShowEvent.id).where(ShowEvent.show_id == show_id).limit(1)) is not None:
+        raise error
     log(db, optional_member(db, token), "공연", "삭제", f"'{show.name}' · {len(show.links)}곡")
     db.delete(show)            # 연결 줄은 cascade 로 같이 삭제, 곡은 그대로
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise error from exc

@@ -1,12 +1,12 @@
 # Unizer
 > UCDC 매니저 : 편하게 춤춰라 유디 !
 
-댄스 동아리 연습 공간과 연습 일정을 관리하는 모바일 웹앱이에요.
+댄스 동아리 연습 공간과 연습 일정을 관리하는 웹앱이에요.
 누가 언제 어느 공간에서 연습하는지 주간 캘린더로 보고, 연습을 직접 잡을 수 있어요.
 곡 탭에서 시간표(곡 · 요일 · 시간 · 장소 + 기간)를 짜면, 기간 안의 날짜마다 연습이 한 번에 등록돼요.
 
 - **백엔드:** Python 3.12 · FastAPI · SQLAlchemy · SQLite
-- **프론트엔드:** React · TypeScript · Vite (모바일 화면 기준)
+- **프론트엔드:** React · TypeScript · Vite (모바일 화면 및 관리자용 데스크톱 미리보기)
 
 팀은 **기능 단위로 한 명씩 맡아서** 프론트·백엔드를 함께 개발해요.
 그래서 아래 [기능 지도](#기능-지도)를 보면 기능 하나에 해당하는 파일을 한 번에 찾을 수 있게 정리해 뒀어요.
@@ -96,6 +96,9 @@ frontend/
 | **연습 공간** — 주간 캘린더, 연습 등록·수정·삭제, 날짜별 메모 | 연습 공간 | `pages/schedule/` | `routers/reservations.py`<br>`routers/notes.py`<br>`services/conflicts.py` | `reservations`<br>`notes` | jinn-ie |
 | **타임픽** — 안 되는 시간을 30분 칸으로 칠함 (가능 청록 / 불가능 회색, 꾹 눌러 끌면 직사각형). 매주 반복 / 이 주만, 칠하면 자동 저장. 내 유디 연습(내 곡의 연습 + 내게 해당하는 공통 일정: 의돌·신돌은 전체, 돌리기·기본기는 연도−1984기·연도−1983기)은 곡명이 든 회색 막대로 자동 표시(잠김). 리더는 내가 리더인 곡의 팀원 전체를 겹쳐 봄 (로그인 필요) | 타임픽 | `pages/mypractice/` (`MyPracticePage` 불러오기 · 자동 저장, `TimepickView`, `TimepickGrid`, 칸 규칙 · 서버 모양 변환 `timepick.ts`, 연습 고르는 규칙 `memberPractice.ts`)<br>`pages/schedule/` 의 `WeekNav` 를 같이 씀 | `routers/timepicks.py`<br>`routers/reservations.py`<br>`routers/songs.py` | `timepick_weekly`<br>`timepick_days`<br>`reservations`<br>`song_members` | |
 | **곡** — 곡 목록, 붙여넣기로 곡 등록, 시간표 등록·수정·삭제 | 곡 | `pages/data/` (`DataPage`, `SongImport`, `TimetableBuilder`) | `routers/songs.py`<br>`routers/timetables.py`<br>`services/timetables.py`<br>`song_import.py` | `songs`<br>`song_members`<br>`timetables`<br>`timetable_slots` | jinn-ie |
+| **리스트 짜기** — 정규 공연과 참석자 기반 외부 공연 순서 추천·편집, 연곡·퐁당 표시 | 리스트 (관리자 미리보기) | `pages/setlist/` | `routers/shows.py`<br>`routers/songs.py` | `shows`<br>`songs`<br>`song_members` | |
+| **UCDC 일정** — 월간 캘린더에서 동아리 전체 일정과 부원별 출석 관리 | 일정 (관리자 미리보기) | `pages/showSchedule/` | `routers/show_schedule.py` | `show_events`<br>`show_attendance` | |
+| **DB 관리** — 데이터 검색, 부원·곡·공연 기본 정보와 일정·출석 수정, 예약·시간표 편집 바로가기 | DB관리 (데스크톱 관리자) | `pages/admin/DatabasePage.tsx` | `routers/admin.py`<br>`services/admin_database.py` | 기존 데이터 사용 | |
 | **의견 보내기** (지금은 탭을 숨겨 둠, 코드는 그대로) | (숨김) | `pages/feedback/` | `routers/feedback.py` | `feedbacks` | jinn-ie |
 | **로그인** — 기수·이름(+ 숫자 4자리 비밀번호)으로 로그인, 로그인 상태 확인 | 상단 로그인 | `pages/auth/` | `routers/auth.py`, `member_password.py` | `members.password_hash`<br>`login_sessions` | |
 | **마이페이지** — 내 정보, 로그아웃, 비밀번호 설정·변경 | 상단 사람 아이콘 + ㅇㅇㅇ님 | `pages/mypage/` (`MyPage`, `PasswordForm`) | `routers/auth.py` | `members.password_hash`<br>`login_sessions` | |
