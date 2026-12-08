@@ -441,10 +441,32 @@ export function TimepickView({
     />
   )
 
-  // 넓은 화면의 '나': 왼쪽 이 주 표 | 오른쪽 매주 표 (1:1)
+  // 넓은 화면: 왼쪽 | 오른쪽 (1:1)
+  // - 나: 왼쪽 이 주 표 | 오른쪽 매주 표
+  // - 여럿(곡 팀 · 기수 전체): '이 주만' 자리인 왼쪽에만 표, 고른 칸의 사람들은 표 아래
   // 두 표 모두 바로 칠할 수 있어서 [이 주만 | 매주] 스위치는 없어요.
   // 두 표는 높이가 같고(CSS 의 subgrid) 위아래 스크롤도 같이 움직여요(scrollSync).
-  if (desktop && !isGroup) {
+  if (desktop && isGroup) {
+    return (
+      <>
+        {chips && <div className="tp-bar">{chips}</div>}
+
+        <main className="tp-split">
+          <section className="tp-pane" aria-label="여럿의 타임픽">
+            {weekNav}
+            {groupLegend}
+            <div className="cal-wrap" {...swipe}>
+              {groupGrid}
+              {overlay ?? groupOverlay}
+            </div>
+            {people}
+          </section>
+        </main>
+      </>
+    )
+  }
+
+  if (desktop) {
     return (
       <>
         {chips && <div className="tp-bar">{chips}</div>}
