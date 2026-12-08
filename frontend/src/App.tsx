@@ -31,6 +31,10 @@ const TABS: { key: Tab; label: string; access?: 'admin' | 'preview' | 'desktop-a
   { key: 'database', label: 'DB관리', access: 'desktop-admin' },
 ]
 
+// 부원에게도 데스크톱 화면을 공개한 탭. 나머지 탭은 부원이 데스크톱에서 봐도 좁은 화면이에요.
+// 다른 탭도 공개하려면 여기에 key 를 더하면 돼요.
+const DESKTOP_PUBLIC_TABS: Tab[] = ['schedule']
+
 export default function App() {
   const [selectedTab, setTab] = useState<Tab>('schedule')
   const [databaseTarget, setDatabaseTarget] = useState<DatabaseTarget>()
@@ -44,6 +48,9 @@ export default function App() {
   const tab = tabs.some((t) => t.key === selectedTab) || selectedTab === 'account'
     ? selectedTab
     : 'schedule'
+  // 데스크톱 레이아웃(.desktop-preview 클래스)을 쓸지:
+  // 관리자는 모든 탭, 부원은 공개한 탭(DESKTOP_PUBLIC_TABS)에서만 넓은 화면으로 봐요.
+  const desktopLayout = preview || (desktop && DESKTOP_PUBLIC_TABS.includes(tab))
   const [sessionStatus, setSessionStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [sessionAttempt, setSessionAttempt] = useState(0)
 
@@ -67,7 +74,7 @@ export default function App() {
   }
 
   return (
-    <div className={`app${preview ? ' desktop-preview' : ''}`}>
+    <div className={`app${desktopLayout ? ' desktop-preview' : ''}`}>
       <header className="top">
         <img src="/logo.png" alt="UCDC" className="top-logo" />
         <div className="top-title">
@@ -111,7 +118,7 @@ export default function App() {
       </nav>
 
       {/* 연습 · 시간표는 로그인한 사람만 등록하고, 등록한 사람(과 관리자)만 고칠 수 있어요. */}
-      {tab === 'schedule' && <SchedulePage member={member} desktop={preview} onLogin={() => setTab('account')}
+      {tab === 'schedule' && <SchedulePage member={member} desktop={desktopLayout} onLogin={() => setTab('account')}
         target={preview && databaseTarget?.kind === 'reservation' ? databaseTarget : undefined} />}
       {tab === 'songs' && <DataPage member={member} onLogin={() => setTab('account')}
         target={preview && databaseTarget?.kind !== 'reservation' ? databaseTarget : undefined} />}
