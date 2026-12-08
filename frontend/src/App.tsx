@@ -33,7 +33,7 @@ const TABS: { key: Tab; label: string; access?: 'admin' | 'preview' | 'desktop-a
 
 // 부원에게도 데스크톱 화면을 공개한 탭. 나머지 탭은 부원이 데스크톱에서 봐도 좁은 화면이에요.
 // 다른 탭도 공개하려면 여기에 key 를 더하면 돼요.
-const DESKTOP_PUBLIC_TABS: Tab[] = ['schedule', 'mine']
+const DESKTOP_PUBLIC_TABS: Tab[] = ['schedule', 'mine', 'songs']
 
 export default function App() {
   const [selectedTab, setTab] = useState<Tab>('schedule')
