@@ -36,32 +36,46 @@ body.tp-painting * {
   pointer-events: none; /* 누르기는 날짜 칸(.cal-day)이 받아요 */
 }
 
-/* ── 나: 가능은 진한 청록 (팀의 '모두 됨'과 같은 색), 불가능은 회색 (매주 · 이 날만 구분 없이) ── */
+/* ── 타임픽 칸 색 (표 칸과 색 설명 견본이 같이 써요) ──
+   가능(청록)과 불가능(회색) 두 색을 정해 두고, 팀 화면의 1~3단계는 이 둘을 섞어서 만들어요.
+   - 두 색 모두 표 바탕(--surface) 위에 미리 섞은 불투명한 색이에요.
+     (투명한 청록을 쓰면 되는 사람이 적은 칸이 회색보다 어두운 청록이 돼서 순서가 어색했어요)
+   - oklab 에서 섞으면 색이 다른 색조(파랑 등)로 돌지 않고, 청록이 점점 옅어지며 회색이 돼요. */
+:root {
+  --tp-free: color-mix(in srgb, var(--teal) 85%, var(--surface));
+  --tp-busy: color-mix(in srgb, var(--gray) 40%, var(--surface));
+  /* 1~3단계: 되는 사람 비율이 높을수록 청록에 가깝게. '모두 됨'(4단계)만 확 진하게 보이도록 60% 까지만 */
+  --tp-lv1: color-mix(in oklab, var(--tp-free) 20%, var(--tp-busy));
+  --tp-lv2: color-mix(in oklab, var(--tp-free) 40%, var(--tp-busy));
+  --tp-lv3: color-mix(in oklab, var(--tp-free) 60%, var(--tp-busy));
+}
+
+/* ── 나: 가능은 청록 (팀의 '모두 됨'과 같은 색), 불가능은 회색 (매주 · 이 날만 구분 없이) ── */
 .tp-cell.is-free {
-  background: color-mix(in srgb, var(--teal) 85%, transparent);
+  background: var(--tp-free);
 }
 
 .tp-cell.is-busy {
-  background: color-mix(in srgb, var(--gray) 40%, transparent);
+  background: var(--tp-busy);
 }
 
-/* ── 팀: 모두 안 되면 회색(.is-busy), 되는 사람이 많을수록 진한 청록 ── */
+/* ── 팀: 모두 안 되면 회색(.is-busy), 되는 사람이 많을수록 청록에 가깝게 ── */
 /* 1~3단계: 일부만 됨 (되는 사람 비율) */
 .tp-cell.is-lv1 {
-  background: color-mix(in srgb, var(--teal) 16%, transparent);
+  background: var(--tp-lv1);
 }
 
 .tp-cell.is-lv2 {
-  background: color-mix(in srgb, var(--teal) 32%, transparent);
+  background: var(--tp-lv2);
 }
 
 .tp-cell.is-lv3 {
-  background: color-mix(in srgb, var(--teal) 50%, transparent);
+  background: var(--tp-lv3);
 }
 
 /* 4단계: 모두 됨 */
 .tp-cell.is-lv4 {
-  background: color-mix(in srgb, var(--teal) 85%, transparent);
+  background: var(--tp-free);
 }
 
 /* 유디 연습: 불가능 칸과 같은 회색 + 왼쪽 띠 + 곡명 (잠김) */

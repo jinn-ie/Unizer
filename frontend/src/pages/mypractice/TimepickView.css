@@ -111,28 +111,26 @@
   gap: 8px;
 }
 
-.tp-sw.is-free {
-  background: color-mix(in srgb, var(--teal) 85%, transparent);
+/* 견본 색은 표 칸과 같은 변수 (TimepickGrid.css 의 :root) */
+.tp-sw.is-free,
+.tp-sw.is-lv4 {
+  background: var(--tp-free);
 }
 
 .tp-sw.is-busy {
-  background: color-mix(in srgb, var(--gray) 40%, transparent);
+  background: var(--tp-busy);
 }
 
 .tp-sw.is-lv1 {
-  background: color-mix(in srgb, var(--teal) 16%, transparent);
+  background: var(--tp-lv1);
 }
 
 .tp-sw.is-lv2 {
-  background: color-mix(in srgb, var(--teal) 32%, transparent);
+  background: var(--tp-lv2);
 }
 
 .tp-sw.is-lv3 {
-  background: color-mix(in srgb, var(--teal) 50%, transparent);
-}
-
-.tp-sw.is-lv4 {
-  background: color-mix(in srgb, var(--teal) 85%, transparent);
+  background: var(--tp-lv3);
 }
 
 /* ── 아래 안내 줄 ── */
