@@ -211,39 +211,45 @@
 
 @media (min-width: 1024px) {
   /* 넓은 화면의 '나': 왼쪽 이 주 표 | 오른쪽 매주 표 (1:1)
-     줄 높이를 화면에 남은 높이로 고정해서 두 표가 각자 안에서 스크롤돼요 */
+     줄은 [주 이동 · 매주 제목] [색 설명] [표] 세 줄이고, 표 줄은 화면에 남은 높이를 다 써요 */
   .app > .tp-split {
     flex: 1 1 auto;
     min-height: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-    gap: 16px;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    column-gap: 16px;
   }
 
-  /* 한쪽 칸: 주 이동(또는 매주 제목) → 색 설명 → 표 */
+  /* 한쪽 칸: 바깥의 세 줄을 그대로 나눠 써요 (subgrid)
+     그래서 주 이동 줄과 매주 제목의 높이가 달라도 두 표의 위 끝이 같은 높이에서 시작해요 */
   .tp-pane {
+    grid-row: span 3;
+    display: grid;
+    grid-template-rows: subgrid;
     min-width: 0;
     min-height: 0;
-    display: flex;
-    flex-direction: column;
   }
 
-  .tp-pane > * {
-    flex-shrink: 0;
-  }
-
-  /* 표는 남은 높이를 다 써요 (모바일의 .app > .cal-wrap 과 같은 역할) */
   .tp-pane > .cal-wrap {
     position: relative;
-    flex: 1 1 auto;
     min-height: 0;
     display: flex;
+  }
+
+  /* 두 표의 머리줄 높이를 같게: 이 주 표는 요일+날짜 두 줄, 매주 표는 요일 한 줄이라
+     그대로 두면 아래 시간 줄이 어긋나요. 같은 높이로 고정하고 가운데 맞춰요. */
+  .tp-split .tp-grid .cal-day-head {
+    box-sizing: border-box;
+    height: 56px;
+    padding-block: 0;
+    justify-content: center;
   }
 
   /* 주 이동 줄은 칸 가운데에 적당한 폭으로 ('연습 공간'과 같게) */
+  /* 칸이 grid 라서 가로 가운데는 justify-self 로 맞춰요 (align-self 는 세로) */
   .tp-pane > .week-nav {
-    align-self: center;
+    justify-self: center;
     width: 100%;
     max-width: 360px;
   }

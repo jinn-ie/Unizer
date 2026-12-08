@@ -5,6 +5,7 @@ import type { Member, Reservation, Song, SongMember } from '../../types'
 import { addDays, isSameDay, toDateKey, WEEKDAYS } from '../../lib/date'
 import { canViewGenTimepick } from '../../lib/permissions'
 import { CAL_DAY_MIN, CAL_SLOT_MIN, CAL_START_MIN, reservationToItem } from '../../lib/schedule'
+import { useScrollSync } from '../../lib/useScrollSync'
 import { useWeekSwipe } from '../../lib/useWeekSwipe'
 import { WeekNav } from '../schedule/WeekNav'
 import { isMemberPractice } from './memberPractice'
@@ -322,6 +323,9 @@ export function TimepickView({
   // 좌우로 밀어 주 이동은 여럿 화면에서만 (나는 끌어서 칠하기와 헷갈려서 화살표로만)
   const swipe = useWeekSwipe(shiftWeek)
 
+  // 넓은 화면 '나': 이 주 표와 매주 표를 같이 스크롤해요 (같은 시각끼리 옆에 오게)
+  const scrollSync = useScrollSync()
+
   // 맨 아래: 여럿 화면에서 고른 칸의 사람들을 반으로 나눠서
   // 왼쪽 초록 박스 = 되는 사람, 오른쪽 빨간 박스 = 안 되는 사람 (몇 명인지 제목에)
   let people: ReactNode = null
@@ -439,6 +443,7 @@ export function TimepickView({
 
   // 넓은 화면의 '나': 왼쪽 이 주 표 | 오른쪽 매주 표 (1:1)
   // 두 표 모두 바로 칠할 수 있어서 [이 주만 | 매주] 스위치는 없어요.
+  // 두 표는 높이가 같고(CSS 의 subgrid) 위아래 스크롤도 같이 움직여요(scrollSync).
   if (desktop && !isGroup) {
     return (
       <>
@@ -454,6 +459,7 @@ export function TimepickView({
                 cellOf={dayCellOf}
                 blocks={myBlocks}
                 paint={dayPaint}
+                scrollSync={scrollSync}
               />
               {overlay}
             </div>
@@ -467,6 +473,7 @@ export function TimepickView({
                 columns={weeklyColumns}
                 cellOf={weeklyCellOf}
                 paint={weeklyPaint}
+                scrollSync={scrollSync}
               />
               {overlay}
             </div>
