@@ -35,6 +35,7 @@ interface Props {
   items: ScheduleItem[]
   now: Date
   onSelectDay: (day: Date, focusKey?: string) => void
+  selectedDay?: Date // 지금 옆 보드에 보이는 날 (데스크톱에서만 표시)
   // spaces: 날짜 칸을 공간 수만큼 세로줄로 나눔 ('연습 공간', 기본값)
   // single: 날짜마다 한 칸, 색으로 공간 구분 + 막대 안에 곡명 · 공간 (데스크톱)
   layout?: 'spaces' | 'single'
@@ -70,7 +71,7 @@ function packColumns(segments: Segment[]): void {
   }
 }
 
-export function WeekCalendar({ weekStart, items, now, onSelectDay, layout = 'spaces' }: Props) {
+export function WeekCalendar({ weekStart, items, now, onSelectDay, selectedDay, layout = 'spaces' }: Props) {
   const single = layout === 'single'
   const days = useMemo(
     () => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)),
@@ -158,11 +159,13 @@ export function WeekCalendar({ weekStart, items, now, onSelectDay, layout = 'spa
         <div className="cal-corner" />
         {days.map((d, i) => {
           const isToday = isSameDay(d, now)
+          const isSelected = selectedDay != null && isSameDay(d, selectedDay)
           return (
             <button
               key={i}
               type="button"
-              className={`cal-day-head${isToday ? ' is-today' : ''}`}
+              className={`cal-day-head${isToday ? ' is-today' : ''}${isSelected ? ' is-selected' : ''}`}
+              aria-pressed={selectedDay ? isSelected : undefined}
               onClick={() => onSelectDay(d)}
             >
               <span className="cal-dow">{WEEKDAYS[i]}</span>
@@ -203,10 +206,11 @@ export function WeekCalendar({ weekStart, items, now, onSelectDay, layout = 'spa
 
           {days.map((d, i) => {
             const isToday = isSameDay(d, now)
+            const isSelected = selectedDay != null && isSameDay(d, selectedDay)
             return (
               <div
                 key={i}
-                className={`cal-day${isToday ? ' is-today' : ''}`}
+                className={`cal-day${isToday ? ' is-today' : ''}${isSelected ? ' is-selected' : ''}`}
                 onClick={() => onSelectDay(d)}
               >
                 {/* 공간 줄 모드: 날짜 칸 양옆에 여백(--gut)을 두고, 그 안을 공간 수만큼 나눔 (줄 사이 선 = 공간 수 - 1개) */}
