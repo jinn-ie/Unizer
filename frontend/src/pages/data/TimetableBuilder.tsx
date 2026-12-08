@@ -86,6 +86,10 @@ interface Props {
   onClose: () => void
   onSaved: (saved: Timetable, mode: 'created' | 'updated') => void
   onDeleted: (name: string) => void
+  // 고친 게 있는지 알려줘요. 곡 탭이 다른 시간표를 열 때 "사라져요" 확인을 하려고
+  onDirtyChange?: (dirty: boolean) => void
+  // true(데스크톱): 곡 탭 안에 펼쳐져요 / false(모바일): 전체 화면 팝업
+  inline?: boolean
 }
 
 let nextKey = 1
@@ -194,9 +198,20 @@ function findTarget(
   return { weekday: COLUMNS[col], start, end: start + d.len }
 }
 
-// 시간표 생성 / 수정: 이름 · 기간 + 주간 표. 곡 칩을 꾹 눌러 표에 끌어다 놓으면 2시간 · 동방으로 들어감
+// 시간표 생성 / 보기 / 수정: 이름 · 기간 + 주간 표. 곡 칩을 꾹 눌러 표에 끌어다 놓으면 2시간 · 동방으로 들어감
 // 이미 놓인 곡과 시간이 겹치면 칸을 세로로 반 나누고, 새 곡은 바깥거울로 (한 시간대엔 최대 2곡)
-export function TimetableBuilder({ songs, timetable, readOnly = false, onClose, onSaved, onDeleted }: Props) {
+// - 모바일: 전체 화면 팝업
+// - 데스크톱(inline): 곡 탭의 '시간표 생성' 버튼 아래(새로 만들기) 또는 시간표 카드 아래(보기 · 수정)에 펼쳐져요
+export function TimetableBuilder({
+  songs,
+  timetable,
+  readOnly = false,
+  onClose,
+  onSaved,
+  onDeleted,
+  onDirtyChange,
+  inline = false,
+}: Props) {
   const editing = !!timetable
   // 처음 값 (수정 모드면 저장된 시간표). 닫을 때 바뀐 게 있는지 비교하려고 snap 도 같이
   const [init] = useState(() => {
@@ -222,6 +237,7 @@ export function TimetableBuilder({ songs, timetable, readOnly = false, onClose, 
   const [toast, setToast] = useState<{ id: number; message: string } | null>(null)
   const showError = (message: string) => setToast({ id: Date.now(), message })
 
+  const rootRef = useRef<HTMLElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const colsRef = useRef<HTMLDivElement>(null)
   const ghostRef = useRef<HTMLDivElement>(null)
@@ -434,6 +450,16 @@ export function TimetableBuilder({ songs, timetable, readOnly = false, onClose, 
     onClose()
   }
 
+  // 고친 게 있는지 바뀔 때마다 곡 탭에 알려줌
+  useEffect(() => {
+    onDirtyChange?.(dirty)
+  }, [dirty, onDirtyChange])
+
+  // 데스크톱: 펼쳐지면 화면 안에 들어오게 스크롤 (아래쪽 카드를 눌렀을 때 안 보이는 일이 없게)
+  useEffect(() => {
+    if (inline) rootRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [inline])
+
   useEffect(() => {
     // Esc: 블록 편집 중이면 편집 닫기, 아니면 창 닫기
     const onKey = (e: KeyboardEvent) => {
@@ -515,321 +541,321 @@ export function TimetableBuilder({ songs, timetable, readOnly = false, onClose, 
   for (let m = GRID_START; m < GRID_END; m += 60) hourMarks.push(m)
   const toY = (min: number) => ((min - GRID_START) / SLOT) * ROW_PX
 
-  return createPortal(
-    <div className="tb-root" role="dialog" aria-modal aria-label={editing ? '시간표 수정' : '시간표 생성'}>
-      <div className="tb">
-        <header className="tb-head">
-          <h2>{readOnly ? '시간표 보기' : editing ? '시간표 수정' : '시간표 생성'}</h2>
-          <button type="button" className="tb-close" onClick={close} aria-label="닫기">
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
-              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-          </button>
-        </header>
+  const title = readOnly ? '시간표 보기' : editing ? '시간표 수정' : '시간표 생성'
 
-        <div className="tb-fields">
+  const content = (
+    <section ref={rootRef} className={`tb${inline ? ' is-inline' : ''}`} aria-label={title}>
+      <header className="tb-head">
+        <h3>{title}</h3>
+        <button type="button" className="tb-close" onClick={close} aria-label="닫기">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
+            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        </button>
+      </header>
+
+      <div className="tb-fields">
+        <input
+          className="tb-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="시간표 이름 (예: 42기 버스킹 2차곡)"
+          maxLength={100}
+          aria-label="시간표 이름"
+          readOnly={readOnly}
+        />
+        <div className="tb-period">
           <input
-            className="tb-name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="시간표 이름 (예: 42기 버스킹 2차곡)"
-            maxLength={100}
-            aria-label="시간표 이름"
+            type="date"
+            value={period.startsOn}
+            onChange={(e) => setPeriod((p) => ({ ...p, startsOn: e.target.value }))}
+            aria-label="시작일"
             readOnly={readOnly}
           />
-          <div className="tb-period">
-            <input
-              type="date"
-              value={period.startsOn}
-              onChange={(e) => setPeriod((p) => ({ ...p, startsOn: e.target.value }))}
-              aria-label="시작일"
-              readOnly={readOnly}
-            />
-            <span className="tb-tilde">~</span>
-            <input
-              type="date"
-              value={period.endsOn}
-              min={period.startsOn}
-              onChange={(e) => setPeriod((p) => ({ ...p, endsOn: e.target.value }))}
-              aria-label="종료일"
-              readOnly={readOnly}
-            />
-            <span className={`tb-weeks${periodLabel ? '' : ' is-bad'}`}>{periodLabel ?? '기간 오류'}</span>
-          </div>
-          {init.started && !readOnly && (
-            <p className="tb-note">이미 시작한 시간표예요. 고치거나 지우면 지난 날짜의 연습도 같이 바뀌어요.</p>
-          )}
+          <span className="tb-tilde">~</span>
+          <input
+            type="date"
+            value={period.endsOn}
+            min={period.startsOn}
+            onChange={(e) => setPeriod((p) => ({ ...p, endsOn: e.target.value }))}
+            aria-label="종료일"
+            readOnly={readOnly}
+          />
+          <span className={`tb-weeks${periodLabel ? '' : ' is-bad'}`}>{periodLabel ?? '기간 오류'}</span>
         </div>
-
-        {/* 곡 칩 줄 · 안내문: 보기 전용이면 놓을 일이 없으니 숨김 */}
-        {!readOnly && (
-          <>
-            <div className="tb-tray" aria-label="곡 · 일정 (꾹 눌러서 표로 끌기)">
-              {chips.map((c) => {
-                const n = countByChip.get(c.key) ?? 0
-                const lifted = drag?.source.kind === 'chip' && drag.source.chipKey === c.key
-                return (
-                  <button
-                    key={c.key}
-                    type="button"
-                    className={`tb-chip${c.preset ? ' is-preset' : ''}${lifted ? ' is-lifted' : ''}${n ? ' is-placed' : ''}`}
-                    onPointerDown={(e) =>
-                      startPress(e, () => ({
-                        source: { kind: 'chip', chipKey: c.key, songId: c.songId, title: c.title },
-                        len: DEFAULT_LEN,
-                        grab: SLOT / 2, // 손가락이 있는 칸에서 시작
-                        label: c.label,
-                        color: spaceInfo(DEFAULT_SPACE).color,
-                        prefer: DEFAULT_SPACE,
-                        exclude: null,
-                      }))
-                    }
-                    onClick={() => {
-                      if (!draggedRef.current) setHintFlash((k) => k + 1)
-                    }}
-                    onContextMenu={(e) => e.preventDefault()}
-                  >
-                    {c.label}
-                    {n > 0 && <b>{n}</b>}
-                  </button>
-                )
-              })}
-            </div>
-            <p key={hintFlash} className={`tb-hint${hintFlash ? ' is-flash' : ''}`}>
-              칩을 <b>꾹 눌러서</b> 표에 놓기 · 2시간 · 동방 (겹치면 바깥거울)
-            </p>
-          </>
+        {init.started && !readOnly && (
+          <p className="tb-note">이미 시작한 시간표예요. 고치거나 지우면 지난 날짜의 연습도 같이 바뀌어요.</p>
         )}
+      </div>
 
-        <div className="tb-grid">
-          <div className="tb-grid-head">
-            <span />
-            {COLUMNS.map((w) => (
-              <span key={w} className={w === 0 ? 'is-sun' : w === 6 ? 'is-sat' : undefined}>
-                {WEEKDAYS[w]}
-              </span>
-            ))}
+      {/* 곡 칩 줄 · 안내문: 보기 전용이면 놓을 일이 없으니 숨김 */}
+      {!readOnly && (
+        <>
+          <div className="tb-tray" aria-label="곡 · 일정 (꾹 눌러서 표로 끌기)">
+            {chips.map((c) => {
+              const n = countByChip.get(c.key) ?? 0
+              const lifted = drag?.source.kind === 'chip' && drag.source.chipKey === c.key
+              return (
+                <button
+                  key={c.key}
+                  type="button"
+                  className={`tb-chip${c.preset ? ' is-preset' : ''}${lifted ? ' is-lifted' : ''}${n ? ' is-placed' : ''}`}
+                  onPointerDown={(e) =>
+                    startPress(e, () => ({
+                      source: { kind: 'chip', chipKey: c.key, songId: c.songId, title: c.title },
+                      len: DEFAULT_LEN,
+                      grab: SLOT / 2, // 손가락이 있는 칸에서 시작
+                      label: c.label,
+                      color: spaceInfo(DEFAULT_SPACE).color,
+                      prefer: DEFAULT_SPACE,
+                      exclude: null,
+                    }))
+                  }
+                  onClick={() => {
+                    if (!draggedRef.current) setHintFlash((k) => k + 1)
+                  }}
+                  onContextMenu={(e) => e.preventDefault()}
+                >
+                  {c.label}
+                  {n > 0 && <b>{n}</b>}
+                </button>
+              )
+            })}
           </div>
-          <div className="tb-scroll" ref={scrollRef}>
-            <div className="tb-body" style={{ height: ROWS * ROW_PX }}>
-              <div className="tb-times" aria-hidden>
-                {hourMarks.map((m) => (
-                  <span key={m} style={{ top: toY(m) }}>
-                    {formatMinutes(m)}
-                  </span>
+          <p key={hintFlash} className={`tb-hint${hintFlash ? ' is-flash' : ''}`}>
+            칩을 <b>꾹 눌러서</b> 표에 놓기
+          </p>
+        </>
+      )}
+
+      <div className="tb-grid">
+        <div className="tb-grid-head">
+          <span />
+          {COLUMNS.map((w) => (
+            <span key={w} className={w === 0 ? 'is-sun' : w === 6 ? 'is-sat' : undefined}>
+              {WEEKDAYS[w]}
+            </span>
+          ))}
+        </div>
+        <div className="tb-scroll" ref={scrollRef}>
+          <div className="tb-body" style={{ height: ROWS * ROW_PX }}>
+            <div className="tb-times" aria-hidden>
+              {hourMarks.map((m) => (
+                <span key={m} style={{ top: toY(m) }}>
+                  {formatMinutes(m)}
+                </span>
+              ))}
+            </div>
+
+            <div className="tb-cols" ref={colsRef}>
+              <div className="tb-lines" aria-hidden>
+                {Array.from({ length: ROWS }, (_, k) => (
+                  <i key={k} className={k % 2 === 0 ? 'is-hour' : undefined} style={{ top: k * ROW_PX }} />
                 ))}
               </div>
 
-              <div className="tb-cols" ref={colsRef}>
-                <div className="tb-lines" aria-hidden>
-                  {Array.from({ length: ROWS }, (_, k) => (
-                    <i key={k} className={k % 2 === 0 ? 'is-hour' : undefined} style={{ top: k * ROW_PX }} />
-                  ))}
-                </div>
+              {COLUMNS.map((w) => {
+                const day = daySlots.get(w) ?? []
+                return (
+                  <div key={w} className="tb-day" onClick={() => setSelectedKey(null)}>
+                    {blocks
+                      .filter((b) => b.weekday === w)
+                      .map((b) => {
+                        const space = spaceInfo(b.space)
+                        const lifted = liftedKey === b.key
+                        const half = lifted ? 'full' : halfOf(b, day)
+                        const height = Math.max(toY(b.end) - toY(b.start) - 2, ROW_PX / 2)
+                        return (
+                          <button
+                            key={b.key}
+                            type="button"
+                            className={`tb-block${b.key === selectedKey ? ' is-selected' : ''}${conflicts.has(b.key) ? ' is-conflict' : ''}${lifted ? ' is-lifted' : ''}`}
+                            style={
+                              {
+                                top: toY(b.start) + 1,
+                                height,
+                                left: HALF_STYLE[half].left,
+                                width: HALF_STYLE[half].width,
+                                '--c': space.color,
+                              } as CSSProperties
+                            }
+                            aria-label={`${nameOf(b)} ${WEEKDAYS[b.weekday]} ${formatMinutes(b.start)}–${formatMinutes(b.end)} ${space.label}`}
+                            onPointerDown={(e) =>
+                              startPress(e, (_x, y) => {
+                                const top = colsRef.current?.getBoundingClientRect().top ?? 0
+                                const pointerMin = GRID_START + ((y - top) / ROW_PX) * SLOT
+                                return {
+                                  source: { kind: 'block', key: b.key },
+                                  len: Math.max(SLOT, b.end - b.start),
+                                  grab: pointerMin - b.start,
+                                  label: nameOf(b),
+                                  color: space.color,
+                                  prefer: b.space,
+                                  exclude: b.key,
+                                }
+                              })
+                            }
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              if (readOnly || draggedRef.current) return // 보기 전용: 블록 편집 창 안 열림
+                              setSelectedKey((k) => (k === b.key ? null : b.key))
+                              setTimeOpen(false)
+                            }}
+                            onContextMenu={(e) => e.preventDefault()}
+                          >
+                            <span className="tb-block-title">{nameOf(b)}</span>
+                            {/* 겹쳐서 좁아지면 곡명만 */}
+                            {height >= ROW_PX * 2 && half === 'full' && (
+                              <span className="tb-block-time">
+                                {formatMinutes(b.start)}
+                                {height >= ROW_PX * 3 && <em>{space.label}</em>}
+                              </span>
+                            )}
+                          </button>
+                        )
+                      })}
 
-                {COLUMNS.map((w) => {
-                  const day = daySlots.get(w) ?? []
-                  return (
-                    <div key={w} className="tb-day" onClick={() => setSelectedKey(null)}>
-                      {blocks
-                        .filter((b) => b.weekday === w)
-                        .map((b) => {
-                          const space = spaceInfo(b.space)
-                          const lifted = liftedKey === b.key
-                          const half = lifted ? 'full' : halfOf(b, day)
-                          const height = Math.max(toY(b.end) - toY(b.start) - 2, ROW_PX / 2)
-                          return (
-                            <button
-                              key={b.key}
-                              type="button"
-                              className={`tb-block${b.key === selectedKey ? ' is-selected' : ''}${conflicts.has(b.key) ? ' is-conflict' : ''}${lifted ? ' is-lifted' : ''}`}
-                              style={
-                                {
-                                  top: toY(b.start) + 1,
-                                  height,
-                                  left: HALF_STYLE[half].left,
-                                  width: HALF_STYLE[half].width,
-                                  '--c': space.color,
-                                } as CSSProperties
-                              }
-                              aria-label={`${nameOf(b)} ${WEEKDAYS[b.weekday]} ${formatMinutes(b.start)}–${formatMinutes(b.end)} ${space.label}`}
-                              onPointerDown={(e) =>
-                                startPress(e, (_x, y) => {
-                                  const top = colsRef.current?.getBoundingClientRect().top ?? 0
-                                  const pointerMin = GRID_START + ((y - top) / ROW_PX) * SLOT
-                                  return {
-                                    source: { kind: 'block', key: b.key },
-                                    len: Math.max(SLOT, b.end - b.start),
-                                    grab: pointerMin - b.start,
-                                    label: nameOf(b),
-                                    color: space.color,
-                                    prefer: b.space,
-                                    exclude: b.key,
-                                  }
-                                })
-                              }
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                if (readOnly || draggedRef.current) return // 보기 전용: 블록 편집 창 안 열림
-                                setSelectedKey((k) => (k === b.key ? null : b.key))
-                                setTimeOpen(false)
-                              }}
-                              onContextMenu={(e) => e.preventDefault()}
-                            >
-                              <span className="tb-block-title">{nameOf(b)}</span>
-                              {/* 겹쳐서 좁아지면 곡명만 */}
-                              {height >= ROW_PX * 2 && half === 'full' && (
-                                <span className="tb-block-time">
-                                  {formatMinutes(b.start)}
-                                  {height >= ROW_PX * 3 && <em>{space.label}</em>}
-                                </span>
-                              )}
-                            </button>
-                          )
-                        })}
-
-                      {drag &&
-                        target?.weekday === w &&
-                        (() => {
-                          const half = halfOf({ key: PREVIEW_KEY, ...target }, day)
-                          const space = spaceInfo(target.space)
-                          return (
-                            <div
-                              className="tb-preview"
-                              style={
-                                {
-                                  top: toY(target.start) + 1,
-                                  height: toY(target.end) - toY(target.start) - 2,
-                                  left: HALF_STYLE[half].left,
-                                  width: HALF_STYLE[half].width,
-                                  '--c': space.color,
-                                } as CSSProperties
-                              }
-                              aria-hidden
-                            >
-                              {formatMinutes(target.start)}
-                              {half !== 'full' && <em>{space.label}</em>}
-                            </div>
-                          )
-                        })()}
-                    </div>
-                  )
-                })}
-              </div>
+                    {drag &&
+                      target?.weekday === w &&
+                      (() => {
+                        const half = halfOf({ key: PREVIEW_KEY, ...target }, day)
+                        const space = spaceInfo(target.space)
+                        return (
+                          <div
+                            className="tb-preview"
+                            style={
+                              {
+                                top: toY(target.start) + 1,
+                                height: toY(target.end) - toY(target.start) - 2,
+                                left: HALF_STYLE[half].left,
+                                width: HALF_STYLE[half].width,
+                                '--c': space.color,
+                              } as CSSProperties
+                            }
+                            aria-hidden
+                          >
+                            {formatMinutes(target.start)}
+                            {half !== 'full' && <em>{space.label}</em>}
+                          </div>
+                        )
+                      })()}
+                  </div>
+                )
+              })}
             </div>
           </div>
         </div>
+      </div>
 
-        {selected ? (
-          <div className="tb-editor">
-            <div className="tb-ed-top">
-              <strong>{nameOf(selected)}</strong>
-              <button type="button" className="tb-ed-del" onClick={() => removeBlock(selected.key)}>
-                삭제
-              </button>
-              <button type="button" className="tb-ed-done" onClick={() => setSelectedKey(null)}>
-                완료
-              </button>
-            </div>
-
-            <div className="tb-ed-days" role="group" aria-label="요일">
-              {COLUMNS.map((w) => (
-                <button
-                  key={w}
-                  type="button"
-                  className={w === selected.weekday ? 'is-on' : undefined}
-                  aria-pressed={w === selected.weekday}
-                  onClick={() => update(selected.key, { weekday: w })}
-                >
-                  {WEEKDAYS[w]}
-                </button>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              className={`tb-ed-time${timeOpen ? ' is-open' : ''}`}
-              onClick={() => setTimeOpen((o) => !o)}
-              aria-expanded={timeOpen}
-            >
-              {formatMinutes(selected.start)} – {formatMinutes(selected.end)}
+      {selected ? (
+        <div className="tb-editor">
+          <div className="tb-ed-top">
+            <strong>{nameOf(selected)}</strong>
+            <button type="button" className="tb-ed-del" onClick={() => removeBlock(selected.key)}>
+              삭제
             </button>
-            {timeOpen && (
-              <TimeRangeWheels
-                start={selected.start}
-                end={selected.end}
-                onChange={(start, end) => update(selected.key, { start, end })}
-              />
-            )}
-
-            <div
-              className="tb-ed-spaces"
-              role="group"
-              aria-label="장소"
-              style={{ '--spaces': SPACES.length } as CSSProperties}
-            >
-              {SPACES.map((s) => (
-                <button
-                  key={s.key}
-                  type="button"
-                  className={s.key === selected.space ? 'is-on' : undefined}
-                  aria-pressed={s.key === selected.space}
-                  style={{ '--c': s.color } as CSSProperties}
-                  onClick={() => update(selected.key, { space: s.key })}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : readOnly ? (
-          // 보기 전용: 저장 · 삭제 대신 안내 + 닫기
-          <div className="tb-foot">
-            <p className="tb-readonly">시간표 수정 · 삭제는 관리자만 할 수 있어요.</p>
-            <button type="button" className="tb-cancel" onClick={close}>
-              닫기
+            <button type="button" className="tb-ed-done" onClick={() => setSelectedKey(null)}>
+              완료
             </button>
           </div>
-        ) : (
-          <div className="tb-foot">
-            {conflicts.size > 0 && (
-              <p className="tb-warn">같은 장소에서 겹치는 시간대가 있어요. 빨간 칸을 누르거나 옮겨서 고쳐 주세요.</p>
-            )}
-            <div className="tb-actions">
-              {editing ? (
-                <button
-                  type="button"
-                  className={`tb-delete${confirmDelete ? ' is-confirm' : ''}`}
-                  onClick={remove}
-                  disabled={saving}
-                >
-                  {confirmDelete ? '정말 삭제할까요?' : '시간표 삭제'}
-                </button>
-              ) : (
-                <button type="button" className="tb-cancel" onClick={close}>
-                  취소
-                </button>
-              )}
+
+          <div className="tb-ed-days" role="group" aria-label="요일">
+            {COLUMNS.map((w) => (
+              <button
+                key={w}
+                type="button"
+                className={w === selected.weekday ? 'is-on' : undefined}
+                aria-pressed={w === selected.weekday}
+                onClick={() => update(selected.key, { weekday: w })}
+              >
+                {WEEKDAYS[w]}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            className={`tb-ed-time${timeOpen ? ' is-open' : ''}`}
+            onClick={() => setTimeOpen((o) => !o)}
+            aria-expanded={timeOpen}
+          >
+            {formatMinutes(selected.start)} – {formatMinutes(selected.end)}
+          </button>
+          {timeOpen && (
+            <TimeRangeWheels
+              start={selected.start}
+              end={selected.end}
+              onChange={(start, end) => update(selected.key, { start, end })}
+            />
+          )}
+
+          <div
+            className="tb-ed-spaces"
+            role="group"
+            aria-label="장소"
+            style={{ '--spaces': SPACES.length } as CSSProperties}
+          >
+            {SPACES.map((s) => (
+              <button
+                key={s.key}
+                type="button"
+                className={s.key === selected.space ? 'is-on' : undefined}
+                aria-pressed={s.key === selected.space}
+                style={{ '--c': s.color } as CSSProperties}
+                onClick={() => update(selected.key, { space: s.key })}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : readOnly ? (
+        // 보기 전용: 저장 · 삭제 대신 안내 + 닫기
+        <div className="tb-foot">
+          <p className="tb-readonly">시간표 수정 · 삭제는 관리자만 할 수 있어요.</p>
+          <button type="button" className="tb-cancel" onClick={close}>
+            닫기
+          </button>
+        </div>
+      ) : (
+        <div className="tb-foot">
+          {conflicts.size > 0 && (
+            <p className="tb-warn">같은 장소에서 겹치는 시간대가 있어요. 빨간 칸을 누르거나 옮겨서 고쳐 주세요.</p>
+          )}
+          <div className="tb-actions">
+            {editing ? (
               <button
                 type="button"
-                className="tb-submit"
-                onClick={submit}
-                disabled={saving || blocks.length === 0 || conflicts.size > 0 || (editing && !dirty)}
+                className={`tb-delete${confirmDelete ? ' is-confirm' : ''}`}
+                onClick={remove}
+                disabled={saving}
               >
-                {saving
-                  ? '저장하는 중…'
-                  : blocks.length === 0
-                    ? '곡을 표에 놓아 주세요'
-                    : editing
-                      ? dirty
-                        ? '고친 내용 저장하기'
-                        : '바뀐 내용 없음'
-                      : `연습 ${practiceCount}건 등록하기`}
+                {confirmDelete ? '정말 삭제할까요?' : '시간표 삭제'}
               </button>
-            </div>
+            ) : (
+              <button type="button" className="tb-cancel" onClick={close}>
+                취소
+              </button>
+            )}
+            <button
+              type="button"
+              className="tb-submit"
+              onClick={submit}
+              disabled={saving || blocks.length === 0 || conflicts.size > 0 || (editing && !dirty)}
+            >
+              {saving
+                ? '저장하는 중…'
+                : blocks.length === 0
+                  ? '곡을 표에 놓아 주세요'
+                  : editing
+                    ? dirty
+                      ? '고친 내용 저장하기'
+                      : '바뀐 내용 없음'
+                    : `연습 ${practiceCount}건 등록하기`}
+            </button>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {drag && (
         <div
@@ -843,6 +869,14 @@ export function TimetableBuilder({ songs, timetable, readOnly = false, onClose, 
       )}
 
       {toast && <Toast key={toast.id} message={toast.message} onDone={() => setToast(null)} />}
+    </section>
+  )
+
+  // 데스크톱은 그 자리에, 모바일은 화면 전체를 덮는 팝업으로
+  if (inline) return content
+  return createPortal(
+    <div className="tb-root" role="dialog" aria-modal aria-label={title}>
+      {content}
     </div>,
     document.body,
   )

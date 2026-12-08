@@ -138,8 +138,8 @@
   margin-top: 0;
 }
 
-/* 펼쳐 둔 쪽: 점선 → 실선으로 바꿔서 "열려 있음" 표시 */
-.song-tools .tt-open-btn.is-active {
+/* 펼쳐 둔 버튼: 점선 → 실선으로 바꿔서 "열려 있음" 표시 */
+.tt-open-btn.is-active {
   border-style: solid;
   border-color: rgba(255, 255, 255, 0.45);
   background: var(--surface);
@@ -273,7 +273,7 @@
   cursor: default;
 }
 
-/* 시간표 목록: 카드 (누르면 시간표 수정 창) */
+/* 시간표 목록: 카드 (누르면 카드 아래에 시간표가 펼쳐짐) */
 .tt-list {
   list-style: none;
   margin: 0;
@@ -297,6 +297,11 @@
 
 .tt-card:active {
   border-color: rgba(255, 255, 255, 0.35);
+}
+
+/* 펼쳐 둔 카드 */
+.tt-card.is-open {
+  border-color: rgba(255, 255, 255, 0.45);
 }
 
 .tt-card-top {

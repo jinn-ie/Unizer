@@ -120,7 +120,7 @@ export default function App() {
       {/* 연습 · 시간표는 로그인한 사람만 등록하고, 등록한 사람(과 관리자)만 고칠 수 있어요. */}
       {tab === 'schedule' && <SchedulePage member={member} desktop={desktopLayout} onLogin={() => setTab('account')}
         target={preview && databaseTarget?.kind === 'reservation' ? databaseTarget : undefined} />}
-      {tab === 'songs' && <DataPage member={member} onLogin={() => setTab('account')}
+      {tab === 'songs' && <DataPage member={member} desktop={desktopLayout} onLogin={() => setTab('account')}
         target={preview && databaseTarget?.kind !== 'reservation' ? databaseTarget : undefined} />}
       {tab === 'setlist' && <SetlistPage />}
       {tab === 'show-schedule' && <ShowSchedulePage member={member} onLogin={() => setTab('account')} />}
