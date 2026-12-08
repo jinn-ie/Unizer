@@ -163,6 +163,18 @@ body.tb-dragging * {
   display: none;
 }
 
+/* 데스크톱(펼침): 마우스로도 옆으로 밀 수 있게 얇은 스크롤바를 보여줘요
+   (터치가 없으면 숨긴 스크롤바로는 뒤쪽 곡 칩에 닿을 방법이 없어서) */
+.tb.is-inline .tb-tray {
+  padding-bottom: 6px; /* 스크롤바와 칩 사이 여백 */
+  scrollbar-width: thin;
+  scrollbar-color: var(--gray) transparent;
+}
+
+.tb.is-inline .tb-tray::-webkit-scrollbar {
+  display: revert;
+}
+
 .tb-tray-empty {
   padding: 8px 2px;
   font-size: 13px;
