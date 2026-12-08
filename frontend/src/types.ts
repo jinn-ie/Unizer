@@ -89,6 +89,13 @@ export interface ImportSong {
   members: { member_id: number; leader: boolean }[]
 }
 
+// 곡을 지우면 같이 지워지는 것들의 개수 (백엔드 schemas.py 의 SongUsage)
+export interface SongUsage {
+  reservations: number // 이 곡의 연습 (시간표로 만든 연습 포함)
+  slots: number // 이 곡의 시간표 블록
+  shows: number // 이 곡이 들어간 공연 (공연은 남고 곡만 빠져요)
+}
+
 // 시간표 (백엔드 schemas.py 의 TimetableRead / SlotRead 와 같은 모양)
 // 블록 1개 = 기간 안의 그 요일마다 연습 1건
 export interface TimetableSlot {

@@ -6,13 +6,22 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Show, ShowEvent, ShowSong, Song
-from app.routers.auth import SessionCookie, optional_member
+from app.models import Member, Show, ShowEvent, ShowSong, Song
+from app.routers.auth import SessionCookie, logged_in_member
 from app.schemas import ShowIn, ShowRead
 from app.services.activity import change_summary, log
 
 # 공연 (곡 묶음). 공연을 지워도 곡은 그대로 남음
+# 보기는 누구나, 등록 · 수정 · 삭제는 회장단 · 관리자만
 router = APIRouter(prefix="/api/shows", tags=["공연"])
+
+
+def require_manager(db: Session, token: str | None) -> Member:
+    """공연 등록 · 수정 · 삭제는 회장단과 관리자만 (로그인 안 했으면 401, 권한이 없으면 403)"""
+    member = logged_in_member(db, token)
+    if not member.can_view_gen_timepick:
+        raise HTTPException(403, "공연 등록 · 수정 · 삭제는 회장단과 관리자만 할 수 있어요.")
+    return member
 
 
 def get_or_404(db: Session, show_id: int) -> Show:
@@ -52,11 +61,11 @@ def list_shows(db: Annotated[Session, Depends(get_db)]):
 
 @router.post("", response_model=ShowRead, status_code=201)    # → POST /api/shows
 def create_show(data: ShowIn, db: Annotated[Session, Depends(get_db)], token: SessionCookie = None):
+    member = require_manager(db, token)
     song_ids = check_show(db, data)
     show = Show(name=data.name, links=[ShowSong(song_id=song_id) for song_id in song_ids])
     db.add(show)
-    # 활동 기록: 로그인 안 하고 했으면 이름 없이 ("비로그인"으로 보여요)
-    log(db, optional_member(db, token), "공연", "등록", f"'{data.name}' · {len(song_ids)}곡")
+    log(db, member, "공연", "등록", f"'{data.name}' · {len(song_ids)}곡")
     db.commit()
     db.refresh(show)
     return show
@@ -65,6 +74,7 @@ def create_show(data: ShowIn, db: Annotated[Session, Depends(get_db)], token: Se
 @router.put("/{show_id}", response_model=ShowRead)            # → PUT /api/shows/{id}
 def update_show(show_id: int, data: ShowIn, db: Annotated[Session, Depends(get_db)], token: SessionCookie = None):
     """이름 + 곡 목록을 통째로 바꾸기. 목록에서 빠진 곡은 공연에서 빠짐"""
+    member = require_manager(db, token)
     show = get_or_404(db, show_id)
     song_ids = check_show(db, data, show_id)
     before = f"'{show.name}' · {len(show.links)}곡"  # 기록용: 고치기 전 이름 · 곡 수
@@ -79,7 +89,7 @@ def update_show(show_id: int, data: ShowIn, db: Annotated[Session, Depends(get_d
         if song_id not in already:
             show.links.append(ShowSong(song_id=song_id))
 
-    log(db, optional_member(db, token), "공연", "수정", change_summary(before, f"'{data.name}' · {len(song_ids)}곡"))
+    log(db, member, "공연", "수정", change_summary(before, f"'{data.name}' · {len(song_ids)}곡"))
     db.commit()
     db.refresh(show)
     return show
@@ -87,11 +97,12 @@ def update_show(show_id: int, data: ShowIn, db: Annotated[Session, Depends(get_d
 
 @router.delete("/{show_id}", status_code=204)                 # → DELETE /api/shows/{id}
 def delete_show(show_id: int, db: Annotated[Session, Depends(get_db)], token: SessionCookie = None):
+    member = require_manager(db, token)
     show = get_or_404(db, show_id)
     error = HTTPException(409, "공연 일정이 등록된 공연은 삭제할 수 없어요.")
     if db.scalar(select(ShowEvent.id).where(ShowEvent.show_id == show_id).limit(1)) is not None:
         raise error
-    log(db, optional_member(db, token), "공연", "삭제", f"'{show.name}' · {len(show.links)}곡")
+    log(db, member, "공연", "삭제", f"'{show.name}' · {len(show.links)}곡")
     db.delete(show)            # 연결 줄은 cascade 로 같이 삭제, 곡은 그대로
     try:
         db.commit()
