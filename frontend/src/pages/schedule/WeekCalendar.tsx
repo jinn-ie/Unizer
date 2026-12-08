@@ -26,8 +26,7 @@ interface Segment {
   startMin: number // 그 날 0시 기준 분
   endMin: number
   space: number // 공간 번호 (SPACES 순서) → 색
-  lane: number // 날짜 칸 안에서 몇 번째 세로줄인지 (0부터)
-  lanes: number // 세로줄이 몇 개로 나뉘는지
+  lane: number // 날짜 칸 안에서 몇 번째 세로줄인지 (0부터, 공간 순서와 같아요)
 }
 
 interface Props {
@@ -36,43 +35,10 @@ interface Props {
   now: Date
   onSelectDay: (day: Date, focusKey?: string) => void
   selectedDay?: Date // 지금 옆 보드에 보이는 날 (데스크톱에서만 표시)
-  // spaces: 날짜 칸을 공간 수만큼 세로줄로 나눔 ('연습 공간', 기본값)
-  // single: 날짜마다 한 칸, 색으로 공간 구분 + 막대 안에 곡명 · 공간 (데스크톱)
-  layout?: 'spaces' | 'single'
 }
 
-/** 한 칸 모드: 겹치는 연습끼리만 칸을 나눠 나란히 놓음 (안 겹치면 칸 전체 폭) */
-function packColumns(segments: Segment[]): void {
-  for (let d = 0; d < 7; d++) {
-    const daySegs = segments.filter((s) => s.dayIndex === d).sort((a, b) => a.startMin - b.startMin)
-    let group: Segment[] = [] // 시간이 이어서 겹치는 연습 묶음
-    let colEnds: number[] = [] // 묶음 안에서 각 세로줄이 언제 비는지
-    let groupEnd = 0
-    const closeGroup = () => {
-      for (const s of group) s.lanes = colEnds.length
-      group = []
-      colEnds = []
-    }
-    for (const s of daySegs) {
-      if (group.length > 0 && s.startMin >= groupEnd) closeGroup() // 앞 묶음과 안 겹치면 새 묶음
-      // 이미 비어 있는 세로줄이 있으면 거기에, 없으면 새 줄
-      let col = colEnds.findIndex((end) => end <= s.startMin)
-      if (col === -1) {
-        col = colEnds.length
-        colEnds.push(s.endMin)
-      } else {
-        colEnds[col] = s.endMin
-      }
-      s.lane = col
-      group.push(s)
-      groupEnd = group.length === 1 ? s.endMin : Math.max(groupEnd, s.endMin)
-    }
-    closeGroup()
-  }
-}
-
-export function WeekCalendar({ weekStart, items, now, onSelectDay, selectedDay, layout = 'spaces' }: Props) {
-  const single = layout === 'single'
+// 날짜 칸을 공간 수만큼 세로줄로 나누고, 연습은 자기 공간 줄에 색 막대로 그려요 (모바일 · 데스크톱 같음)
+export function WeekCalendar({ weekStart, items, now, onSelectDay, selectedDay }: Props) {
   const days = useMemo(
     () => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)),
     [weekStart],
@@ -98,14 +64,12 @@ export function WeekCalendar({ weekStart, items, now, onSelectDay, selectedDay, 
           startMin: (s - dayStart) / 60000,
           endMin: (e - dayStart) / 60000,
           space,
-          lane: space, // 공간 줄 모드: 공간 번호 = 세로줄
-          lanes: SPACES.length,
+          lane: space, // 공간 번호 = 세로줄 (빈 공간도 자리를 비워 둬서 너비가 늘 같아요)
         })
       })
     }
-    if (single) packColumns(out)
     return out
-  }, [items, days, single])
+  }, [items, days])
 
   // 기본 08:00 부터. 그보다 이른 예약이 있는 주는 그 시각(정시)까지 확장
   const gridStartMin = useMemo(() => {
@@ -154,7 +118,7 @@ export function WeekCalendar({ weekStart, items, now, onSelectDay, selectedDay, 
 
   return (
     // --spaces: 날짜 칸을 몇 줄로 나눌지 (공간 수). CSS 가 이 값으로 줄 너비를 계산해요
-    <div className={`cal${single ? ' is-single' : ''}`} style={{ '--spaces': SPACES.length } as CSSProperties}>
+    <div className="cal" style={{ '--spaces': SPACES.length } as CSSProperties}>
       <div className="cal-head">
         <div className="cal-corner" />
         {days.map((d, i) => {
@@ -170,14 +134,12 @@ export function WeekCalendar({ weekStart, items, now, onSelectDay, selectedDay, 
             >
               <span className="cal-dow">{WEEKDAYS[i]}</span>
               <span className="cal-date">{d.getDate()}</span>
-              {/* 공간 줄 모드에서만: 날짜 아래 공간 색 줄 */}
-              {!single && (
-                <span className="cal-lane-key" aria-hidden>
-                  {SPACES.map((s) => (
-                    <i key={s.key} style={{ background: s.color }} />
-                  ))}
-                </span>
-              )}
+              {/* 날짜 아래 공간 색 줄: 아래 세로줄이 어느 공간인지 */}
+              <span className="cal-lane-key" aria-hidden>
+                {SPACES.map((s) => (
+                  <i key={s.key} style={{ background: s.color }} />
+                ))}
+              </span>
             </button>
           )
         })}
@@ -213,11 +175,10 @@ export function WeekCalendar({ weekStart, items, now, onSelectDay, selectedDay, 
                 className={`cal-day${isToday ? ' is-today' : ''}${isSelected ? ' is-selected' : ''}`}
                 onClick={() => onSelectDay(d)}
               >
-                {/* 공간 줄 모드: 날짜 칸 양옆에 여백(--gut)을 두고, 그 안을 공간 수만큼 나눔 (줄 사이 선 = 공간 수 - 1개) */}
-                {!single &&
-                  Array.from({ length: SPACES.length - 1 }, (_, k) => k + 1).map((n) => (
-                    <i key={n} className="cal-lane-line" style={{ '--lane': n } as CSSProperties} />
-                  ))}
+                {/* 날짜 칸 양옆에 여백(--gut)을 두고, 그 안을 공간 수만큼 나눔 (줄 사이 선 = 공간 수 - 1개) */}
+                {Array.from({ length: SPACES.length - 1 }, (_, k) => k + 1).map((n) => (
+                  <i key={n} className="cal-lane-line" style={{ '--lane': n } as CSSProperties} />
+                ))}
 
                 {segments
                   .filter((s) => s.dayIndex === i)
@@ -227,13 +188,12 @@ export function WeekCalendar({ weekStart, items, now, onSelectDay, selectedDay, 
                       type="button"
                       className="cal-block"
                       aria-label={`${s.item.title} ${s.item.space}`}
-                      title={single ? `${s.item.title} · ${SPACES[s.space].label}` : undefined}
+                      title={`${s.item.title} · ${SPACES[s.space].label}`} // 데스크톱: 마우스를 올리면 곡명 · 공간
                       style={
                         {
                           top: toY(s.startMin) + 1,
                           height: Math.max(toY(s.endMin) - toY(s.startMin) - 2, 4),
                           '--lane': s.lane,
-                          '--lanes': s.lanes,
                           '--c': SPACES[s.space].color,
                         } as CSSProperties
                       }
@@ -241,15 +201,7 @@ export function WeekCalendar({ weekStart, items, now, onSelectDay, selectedDay, 
                         e.stopPropagation()
                         onSelectDay(d, s.item.key)
                       }}
-                    >
-                      {/* 한 칸 모드: 막대 안에 곡명 · 공간 (막대가 짧으면 공간 줄부터 잘림) */}
-                      {single && (
-                        <>
-                          <span className="cal-block-title">{s.item.title}</span>
-                          <span className="cal-block-space">{SPACES[s.space].label}</span>
-                        </>
-                      )}
-                    </button>
+                    />
                   ))}
 
                 {isToday && nowMin >= gridStartMin && (

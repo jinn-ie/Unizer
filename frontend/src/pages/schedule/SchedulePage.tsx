@@ -148,7 +148,7 @@ export function SchedulePage({ member, desktop, onLogin, target }: Props) {
           }}
         />
 
-        <ul className="legend" aria-label={desktop ? '공간 색상' : '공간 색상 (날짜 칸 안 왼쪽부터)'}>
+        <ul className="legend" aria-label="공간 색상 (날짜 칸 안 왼쪽부터)">
           {SPACES.map((s) => (
             <li key={s.key}>
               <i style={{ background: s.color }} />
@@ -165,7 +165,6 @@ export function SchedulePage({ member, desktop, onLogin, target }: Props) {
             weekStart={weekStart}
             items={items}
             now={now}
-            layout={desktop ? 'single' : 'spaces'}
             selectedDay={desktop ? shownSheet?.day : undefined}
             onSelectDay={(day, focusKey) => setSheet({ day, focusKey })}
           />
