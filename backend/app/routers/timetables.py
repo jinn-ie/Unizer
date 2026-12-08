@@ -13,16 +13,16 @@ from app.services.timetables import check_timetable, clear_slots, generate
 
 # 시간표 (곡 블록을 기간 동안 요일마다 반복 → 연습으로 저장)
 # 생성 · 수정 · 삭제 모두 기간 전체 기준 (지난 날짜의 연습도 같이 만들고 / 바꾸고 / 지움)
-# 보기는 누구나, 생성은 로그인한 사람, 수정 · 삭제는 관리자만
+# 보기는 누구나, 생성은 로그인한 사람, 수정 · 삭제는 회장단 · 관리자만
 # (수정 · 삭제하면 연습이 한꺼번에 바뀌어서, 남이 등록한 연습을 지우는 길이 되지 않게)
 router = APIRouter(prefix="/api/timetables", tags=["시간표"])
 
 
-def check_admin(db: Session, token: str | None) -> Member:
-    """관리자가 아니면 403 (로그인 안 했으면 401). 관리자를 돌려줘요 (활동 기록용)"""
+def check_manager(db: Session, token: str | None) -> Member:
+    """회장단 · 관리자가 아니면 403 (로그인 안 했으면 401). 그 부원을 돌려줘요 (활동 기록용)"""
     member = logged_in_member(db, token)
-    if not member.is_admin:
-        raise HTTPException(403, "시간표 수정 · 삭제는 관리자만 할 수 있어요.")
+    if not member.can_view_gen_timepick:
+        raise HTTPException(403, "시간표 수정 · 삭제는 회장단과 관리자만 할 수 있어요.")
     return member
 
 
@@ -66,7 +66,7 @@ def update_timetable(
     tt_id: int, data: TimetableIn, db: Annotated[Session, Depends(get_db)], token: SessionCookie = None
 ):
     """바뀐 블록(또는 기간이 바뀌면 전부)의 연습을 지우고 다시 만들기. 안 바뀐 블록의 연습은 그대로"""
-    member = check_admin(db, token)
+    member = check_manager(db, token)
     tt = get_or_404(db, tt_id)
     check_timetable(db, data)
     before = period_summary(tt.name, tt.starts_on, tt.ends_on)  # 기록용: 고치기 전 이름 · 기간
@@ -114,7 +114,7 @@ def update_timetable(
 @router.delete("/{tt_id}", status_code=204)                              # → DELETE /api/timetables/{id}
 def delete_timetable(tt_id: int, db: Annotated[Session, Depends(get_db)], token: SessionCookie = None):
     """시간표 삭제: 그 시간표로 만든 연습도 전부 지움"""
-    member = check_admin(db, token)
+    member = check_manager(db, token)
     tt = get_or_404(db, tt_id)
     log(db, member, "시간표", "삭제", period_summary(tt.name, tt.starts_on, tt.ends_on))
     clear_slots(db, [s.id for s in tt.slots])
