@@ -23,6 +23,7 @@ interface Props {
   member: Member | null // 로그인한 부원 (로그인 전이면 null)
   onLogin: () => void // 로그인 화면으로 가기
   onSessionExpired: () => void // 로그인이 풀렸을 때: 로그아웃 처리 + 로그인 화면으로
+  desktop: boolean // 넓은 화면 레이아웃인지 (이 주 표 | 매주 표를 나란히)
 }
 
 type LoadState =
@@ -40,7 +41,7 @@ export type SaveState = 'idle' | 'saving' | 'saved' | 'error' | 'login'
 // '타임픽' 탭: 안 되는 시간을 칠하고, 리더는 곡 팀원 전체를 겹쳐 봐요. (화면은 TimepickView)
 // 내 유디 연습도 여기서 회색 막대(곡명)로 보여서, 예전 '내 연습' 화면 대신이에요.
 // 누가 "나"인지 알아야 해서 로그인한 뒤에만 볼 수 있어요.
-export function MyPracticePage({ member, onLogin, onSessionExpired }: Props) {
+export function MyPracticePage({ member, onLogin, onSessionExpired, desktop }: Props) {
   if (!member) {
     return (
       <div className="mypractice-empty">
@@ -54,10 +55,18 @@ export function MyPracticePage({ member, onLogin, onSessionExpired }: Props) {
       </div>
     )
   }
-  return <MyTimepick member={member} onSessionExpired={onSessionExpired} />
+  return <MyTimepick member={member} onSessionExpired={onSessionExpired} desktop={desktop} />
 }
 
-function MyTimepick({ member, onSessionExpired }: { member: Member; onSessionExpired: () => void }) {
+function MyTimepick({
+  member,
+  onSessionExpired,
+  desktop,
+}: {
+  member: Member
+  onSessionExpired: () => void
+  desktop: boolean
+}) {
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
   const [load, setLoad] = useState<LoadState>({ status: 'loading' })
   const [reloadKey, setReloadKey] = useState(0)
@@ -210,6 +219,7 @@ function MyTimepick({ member, onSessionExpired }: { member: Member; onSessionExp
       onRetrySave={flush}
       onRelogin={relogin}
       overlay={overlay}
+      desktop={desktop}
     />
   )
 }

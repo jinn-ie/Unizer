@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { formatMinutes } from '../../lib/date'
 import { CAL_DEFAULT_BOTTOM_MIN, CAL_SLOT_MIN, CAL_START_MIN } from '../../lib/schedule'
+import type { ScrollSync } from '../../lib/useScrollSync'
 import { TP_ROWS } from './timepick'
 // 머리줄 · 시각 · 격자선 모양은 '연습 공간' 캘린더와 같은 클래스(.cal-…)를 써요.
 import '../schedule/WeekCalendar.css'
@@ -51,6 +52,7 @@ interface Props {
   paint?: GridPaint // 있으면 칠하기 표, 없으면 보기 전용
   onTapCell?: (col: number, min: number) => void // 보기 전용 표에서 칸을 눌렀을 때 (팀 화면)
   selected?: { col: number; min: number } | null // 팀 화면에서 고른 칸 테두리
+  scrollSync?: ScrollSync // 있으면 같은 묶음의 다른 표와 위아래 스크롤을 맞춰요 (넓은 화면 '나')
 }
 
 type Cell = { col: number; min: number }
@@ -79,7 +81,7 @@ function inRect(p: Painting, col: number, min: number): boolean {
 //   끄는 동안은 미리보기만 보여주고, 손을 뗄 때 한 번에 반영해요.
 //   (그래서 직사각형을 다시 줄이면 빠진 칸은 원래대로 돌아가요)
 // - 마우스는 누르자마자 끌어서 칠할 수 있어요. (스크롤과 헷갈릴 일이 없어서)
-export function TimepickGrid({ columns, cellOf, blocks = [], paint, onTapCell, selected }: Props) {
+export function TimepickGrid({ columns, cellOf, blocks = [], paint, onTapCell, selected, scrollSync }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const colRefs = useRef<(HTMLDivElement | null)[]>([])
 
@@ -110,6 +112,13 @@ export function TimepickGrid({ columns, cellOf, blocks = [], paint, onTapCell, s
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
+
+  // 다른 표와 스크롤 묶기 (표가 사라지면 묶음에서 빠져요)
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el || !scrollSync) return
+    return scrollSync(el)
+  }, [scrollSync])
 
   /** 화면 좌표 → 그 자리의 칸 (표 밖이면 null) */
   const cellAt = (x: number, y: number): Cell | null => {
