@@ -117,6 +117,67 @@
   color: var(--teal);
 }
 
+/* 곡 상세 오른쪽 위: [수정] [삭제] (회장단 · 관리자만) */
+.song-manage {
+  display: flex;
+  gap: 6px;
+  margin: -4px -4px 0 0; /* 버튼이 '명' 글자보다 커서, 모서리 쪽으로 살짝 붙여 줄 높이를 맞춰요 */
+}
+
+.song-manage-btn {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.song-manage-btn:active {
+  color: var(--white);
+}
+
+.song-manage-btn.is-danger {
+  color: #ff8a83;
+}
+
+.song-manage-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* 삭제 확인 칸: 같이 지워지는 것 안내 + [취소] [삭제] */
+.song-delete-ask {
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(229, 83, 75, 0.1);
+  border: 1px solid rgba(229, 83, 75, 0.35);
+}
+
+.song-delete-ask p {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.song-delete-ask b {
+  color: var(--white);
+}
+
+.song-delete-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.form-error.song-detail-error {
+  margin-top: 10px;
+}
+
 /* ── 곡 탭 맨 위: [곡 등록 | 공연 등록] 반씩 한 줄 ── */
 .song-tools {
   display: grid;

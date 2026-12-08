@@ -1,0 +1,100 @@
+/* ── 곡 수정 시트: 제목 + 멤버 (시트 틀은 DaySheet.css, 제목 칸 · 칸 제목은 ShowSheet.css) ── */
+
+/* 지금 멤버: 이름 칩 여러 줄 (곡 상세의 이름표와 같은 모양) */
+.song-edit-chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* 칩 하나 = [이름 버튼(누르면 리더 켜기 · 끄기)] [× 버튼] */
+.song-edit-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  transition: background 0.15s, border-color 0.15s;
+}
+
+/* 리더: 곡 상세의 리더 이름표와 같은 청록 */
+.song-edit-chip.is-leader {
+  background: rgba(62, 193, 168, 0.28);
+  border-color: rgba(62, 193, 168, 0.55);
+}
+
+.song-edit-name {
+  padding: 6px 2px 6px 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* 동명이인일 때만 붙는 기수 */
+.song-edit-name small,
+.song-edit-results small {
+  margin-right: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.song-edit-remove {
+  width: 28px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding-right: 4px;
+  color: var(--faint);
+}
+
+.song-edit-remove:active {
+  color: #ff8a83;
+}
+
+.song-edit-empty {
+  padding: 4px 0;
+}
+
+/* 멤버 추가: 찾기 칸 (공연 이름 칸과 같은 모양, 가로 꽉 채움) */
+.song-edit-search {
+  width: 100%;
+}
+
+/* 찾기 결과: 누르면 바로 멤버에 들어가는 칩 */
+.song-edit-results {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.song-edit-results button {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 10px 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.song-edit-results button svg {
+  margin-left: 4px;
+  color: var(--teal);
+}
+
+.song-edit-results button:active {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.sheet-add .song-edit-save {
+  margin-top: 0;
+}

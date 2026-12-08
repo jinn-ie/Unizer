@@ -13,6 +13,11 @@ export function canViewGenTimepick(member: Member | null): boolean {
   return !!member?.can_view_gen_timepick
 }
 
+/** 곡을 수정 · 삭제할 수 있나요? (관리자 + 회장단) */
+export function canManageSongs(member: Member | null): boolean {
+  return !!member?.can_view_gen_timepick
+}
+
 /**
  * 이 연습 · 메모를 수정 · 삭제할 수 있나요?
  * - 등록한 본인이면 가능

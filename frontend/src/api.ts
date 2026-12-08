@@ -17,6 +17,7 @@ import type {
   ShowInput,
   Song,
   SongMember,
+  SongUsage,
   TeamTimepick,
   TimepickData,
   TimepickDayCell,
@@ -138,6 +139,21 @@ export function previewSongImport(text: string) {
 // 확인이 끝난 곡들을 한꺼번에 저장
 export function importSongs(songs: ImportSong[]) {
   return sendJson<Song[]>('/api/songs/import', 'POST', songs)
+}
+
+// 곡을 지우면 같이 지워지는 연습 · 시간표 블록 · 공연 연결 개수 (삭제 확인 문구용)
+export function fetchSongUsage(id: number) {
+  return getJson<SongUsage>(`/api/songs/${id}/usage`)
+}
+
+// 곡 수정: 제목 + 멤버(리더 포함)를 통째로 바꿈 (회장단 · 관리자만)
+export function updateSong(id: number, input: ImportSong) {
+  return sendJson<Song>(`/api/songs/${id}`, 'PUT', input)
+}
+
+// 곡 삭제: 이 곡의 연습 · 시간표 블록 · 공연 연결도 같이 지움 (회장단 · 관리자만)
+export function deleteSong(id: number) {
+  return sendJson<void>(`/api/songs/${id}`, 'DELETE')
 }
 
 // ── 시간표 (블록마다 기간 안의 그 요일에 연습이 만들어짐) ──

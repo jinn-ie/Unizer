@@ -2,11 +2,13 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import { fetchMembers, fetchShows, fetchSongMembers, fetchSongs, fetchTimetables } from '../../api'
 import type { DatabaseTarget, Member, Show, Song, SongMember, Timetable } from '../../types'
 import { parseDateKey, toDateKey } from '../../lib/date'
-import { isAdmin } from '../../lib/permissions'
+import { canManageSongs, isAdmin } from '../../lib/permissions'
 import { Toast } from '../../components/Toast'
 import { ShowCreate } from './ShowCreate'
 import { ShowSheet } from './ShowSheet'
+import { SongDetail, type SongPerson } from './SongDetail'
 import { SongImport } from './SongImport'
+import { SongSheet } from './SongSheet'
 import { TimetableBuilder } from './TimetableBuilder'
 import './DataPage.css'
 
@@ -61,6 +63,9 @@ interface SongGroup {
   show: Show | null // 미분류면 null
 }
 
+// 곡 + 참여자 (곡 칩 · 곡 상세 · 곡 수정 시트에서 같이 써요)
+type SongWithPeople = Song & { people: SongPerson[] }
+
 // 곡 탭: [곡 등록 | 공연 등록] 버튼 + 공연별 토글 안에 곡 칩(누르면 인원·멤버) / [시간표 등록] + 시간표 목록
 // (버튼 이름은 모두 '등록'으로 맞춰요. 연습 등록 · "연습 N건 등록하기"와 같은 말)
 // (부원 목록은 곡 멤버 이름을 보여주는 데 써요)
@@ -77,6 +82,7 @@ export function DataPage({ member, onLogin, target, desktop }: Props) {
   // 공연 토글을 직접 열고 닫은 기록. 기록이 없는 토글은 접힌 채로 시작
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
   const [showEditor, setEditingShow] = useState<Show | null>() // 곡 넣기 · 편집 시트
+  const [editingSong, setEditingSong] = useState<SongWithPeople | null>(null) // 곡 수정 시트 (회장단 · 관리자)
   // 곡 탭 맨 위 두 버튼 중 펼친 것 (한 번에 하나만)
   const [panel, setPanel] = useState<'import' | 'show' | null>(null)
   const [timetableEditor, setBuilder] = useState<Builder | null>() // 펼친 시간표 칸 (한 번에 하나)
@@ -127,7 +133,7 @@ export function DataPage({ member, onLogin, target, desktop }: Props) {
 
   // 곡별 참여자 (리더가 맨 앞)
   // 곡은 영어 → 한글 가나다순으로 정렬해 둬요. 아래 공연 토글 · 미분류도 이 순서를 그대로 따라가요.
-  const songs = useMemo(() => {
+  const songs = useMemo((): SongWithPeople[] => {
     if (load.status !== 'ready') return []
     const memberById = new Map(load.members.map((m) => [m.id, m]))
     const sorted = [...load.songs].sort((a, b) => compareTitle(a.title, b.title))
@@ -218,18 +224,16 @@ export function DataPage({ member, onLogin, target, desktop }: Props) {
               </button>
 
               {open && (
-                <div className="song-detail">
-                  <div className="song-meta">
-                    <span className="song-count">{song.people.length}명</span>
-                  </div>
-                  <ul className="name-list">
-                    {song.people.map((p) => (
-                      <li key={p.id} className={p.leader ? 'is-leader' : undefined}>
-                        {p.name}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <SongDetail
+                  song={song}
+                  canManage={canManageSongs(member)}
+                  onEdit={() => setEditingSong(song)}
+                  onDeleted={(title) => {
+                    setOpenSongKey(null)
+                    reload()
+                    setToast({ id: Date.now(), message: `'${title}' 곡을 삭제했어요.` })
+                  }}
+                />
               )}
             </Fragment>
           )
@@ -476,6 +480,19 @@ export function DataPage({ member, onLogin, target, desktop }: Props) {
             setEditingShow(null)
             reload()
             setToast({ id: Date.now(), message: `'${name}' 공연을 삭제했어요.` })
+          }}
+        />
+      )}
+
+      {editingSong && load.status === 'ready' && (
+        <SongSheet
+          song={editingSong}
+          members={load.members}
+          onClose={() => setEditingSong(null)}
+          onSaved={(saved) => {
+            setEditingSong(null)
+            reload()
+            setToast({ id: Date.now(), message: `'${saved.title}' 곡을 수정했어요.` })
           }}
         />
       )}
