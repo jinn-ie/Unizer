@@ -6,21 +6,22 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Member, Reservation, ShowSong, Song, SongMember, TimetableSlot
-from app.routers.auth import SessionCookie, logged_in_member, optional_member
+from app.routers.auth import SessionCookie, logged_in_member
 from app.schemas import ImportSong, PreviewSong, SongImportText, SongMemberRead, SongRead, SongUsage
 from app.services.activity import change_summary, log
 from app.song_import import build_preview
 
 # 곡 + 곡에 참여하는 부원
 # /api/songs 와 /api/song-members 두 갈래라서 prefix 는 공통 부분인 /api 까지만
+# 보기는 누구나, 등록 · 수정 · 삭제는 회장단 · 관리자만
 router = APIRouter(prefix="/api", tags=["곡"])
 
 
 def require_manager(db: Session, token: str | None) -> Member:
-    """곡 수정 · 삭제는 회장단과 관리자만 (로그인 안 했으면 401, 권한이 없으면 403)"""
+    """곡 등록 · 수정 · 삭제는 회장단과 관리자만 (로그인 안 했으면 401, 권한이 없으면 403)"""
     member = logged_in_member(db, token)
     if not member.can_view_gen_timepick:
-        raise HTTPException(403, "회장단과 관리자만 곡을 수정 · 삭제할 수 있어요.")
+        raise HTTPException(403, "곡 등록 · 수정 · 삭제는 회장단과 관리자만 할 수 있어요.")
     return member
 
 
@@ -65,14 +66,16 @@ def list_song_members(db: Annotated[Session, Depends(get_db)]):
 
 
 @router.post("/songs/import/preview", response_model=list[PreviewSong])  # → POST /api/songs/import/preview
-def preview_song_import(data: SongImportText, db: Annotated[Session, Depends(get_db)]):
-    """붙여넣은 글자를 파싱해서 확인용으로 돌려줌 (DB 에 저장 안 함)"""
+def preview_song_import(data: SongImportText, db: Annotated[Session, Depends(get_db)], token: SessionCookie = None):
+    """붙여넣은 글자를 파싱해서 확인용으로 돌려줌 (DB 에 저장 안 함. 등록 과정이라 권한은 같이 확인)"""
+    require_manager(db, token)
     return build_preview(db, data.text)
 
 
 @router.post("/songs/import", response_model=list[SongRead], status_code=201)   # → POST /api/songs/import
 def import_songs(songs: list[ImportSong], db: Annotated[Session, Depends(get_db)], token: SessionCookie = None):
     """확인이 끝난 곡들을 한꺼번에 저장. 하나라도 문제가 있으면 전부 저장 안 함"""
+    member = require_manager(db, token)
     created = []
     for s in songs:
         check_members(db, s)
@@ -82,9 +85,8 @@ def import_songs(songs: list[ImportSong], db: Annotated[Session, Depends(get_db)
         db.add_all(SongMember(song=song, member_id=m.member_id, leader=m.leader) for m in s.members)
         created.append(song)
 
-    # 활동 기록: 로그인 안 하고 등록했으면 이름 없이 ("비로그인"으로 보여요)
     titles = ", ".join(s.title for s in songs)
-    log(db, optional_member(db, token), "곡", "등록", f"{len(songs)}곡 · {titles}")
+    log(db, member, "곡", "등록", f"{len(songs)}곡 · {titles}")
     db.commit()                 # 여기까지 오면 전부 한 번에 저장
     for song in created:
         db.refresh(song)

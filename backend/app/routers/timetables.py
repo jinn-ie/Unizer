@@ -13,7 +13,7 @@ from app.services.timetables import check_timetable, clear_slots, generate
 
 # 시간표 (곡 블록을 기간 동안 요일마다 반복 → 연습으로 저장)
 # 생성 · 수정 · 삭제 모두 기간 전체 기준 (지난 날짜의 연습도 같이 만들고 / 바꾸고 / 지움)
-# 보기는 누구나, 생성은 로그인한 사람, 수정 · 삭제는 회장단 · 관리자만
+# 보기는 누구나, 등록 · 수정 · 삭제는 회장단 · 관리자만
 # (수정 · 삭제하면 연습이 한꺼번에 바뀌어서, 남이 등록한 연습을 지우는 길이 되지 않게)
 router = APIRouter(prefix="/api/timetables", tags=["시간표"])
 
@@ -22,7 +22,7 @@ def check_manager(db: Session, token: str | None) -> Member:
     """회장단 · 관리자가 아니면 403 (로그인 안 했으면 401). 그 부원을 돌려줘요 (활동 기록용)"""
     member = logged_in_member(db, token)
     if not member.can_view_gen_timepick:
-        raise HTTPException(403, "시간표 수정 · 삭제는 회장단과 관리자만 할 수 있어요.")
+        raise HTTPException(403, "시간표 등록 · 수정 · 삭제는 회장단과 관리자만 할 수 있어요.")
     return member
 
 
@@ -46,7 +46,7 @@ def get_timetable(tt_id: int, db: Annotated[Session, Depends(get_db)]):
 @router.post("", response_model=TimetableRead, status_code=201)          # → POST /api/timetables
 def create_timetable(data: TimetableIn, db: Annotated[Session, Depends(get_db)], token: SessionCookie = None):
     """시간표 + 블록 저장하고, 블록마다 연습 만들기. 하나라도 겹치면 전부 저장 안 함"""
-    member = logged_in_member(db, token)           # 로그인만 확인 (안 했으면 401)
+    member = check_manager(db, token)
     check_timetable(db, data)
     tt = Timetable(
         name=data.name, starts_on=data.starts_on, ends_on=data.ends_on,
