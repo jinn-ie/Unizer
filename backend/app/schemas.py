@@ -94,6 +94,12 @@ class ImportSong(BaseModel):
     title: str = Field(min_length=1, max_length=100)
     members: list[ImportMember] = Field(min_length=1)
 
+class SongUsage(BaseModel):
+    """곡을 지우면 같이 지워지는 것들의 개수 (삭제 확인 문구에 써요)"""
+    reservations: int   # 이 곡의 연습 (시간표로 만든 연습 포함)
+    slots: int          # 이 곡의 시간표 블록
+    shows: int          # 이 곡이 들어간 공연 (공연은 남고 곡만 빠져요)
+
 class NoteIn(BaseModel):
     """메모 남길 때 받는 모양"""
     model_config = ConfigDict(str_strip_whitespace=True)
