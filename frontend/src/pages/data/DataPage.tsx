@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import { fetchMembers, fetchShows, fetchSongMembers, fetchSongs, fetchTimetables } from '../../api'
 import type { DatabaseTarget, Member, Show, Song, SongMember, Timetable } from '../../types'
 import { parseDateKey, toDateKey } from '../../lib/date'
-import { canManageSongs, canManageTimetables } from '../../lib/permissions'
+import { canManageSongTab } from '../../lib/permissions'
 import { Toast } from '../../components/Toast'
 import { ShowCreate } from './ShowCreate'
 import { ShowSheet } from './ShowSheet'
@@ -69,14 +69,15 @@ type SongWithPeople = Song & { people: SongPerson[] }
 // 곡 탭: [곡 등록 | 공연 등록] 버튼 + 공연별 토글 안에 곡 칩(누르면 인원·멤버) / [시간표 등록] + 시간표 목록
 // (버튼 이름은 모두 '등록'으로 맞춰요. 연습 등록 · "연습 N건 등록하기"와 같은 말)
 // (부원 목록은 곡 멤버 이름을 보여주는 데 써요)
+// 등록 · 수정 · 삭제는 회장단 · 관리자만. 다른 부원(과 로그인 전)은 버튼 없이 보기만 해요.
 interface Props {
   member: Member | null // 로그인한 부원 (로그인 전이면 null)
-  onLogin: () => void // 로그인 화면으로 가기
   target?: Exclude<DatabaseTarget, { kind: 'reservation' }>
   desktop: boolean // 데스크톱 레이아웃: 시간표가 팝업 대신 곡 탭 안에 펼쳐져요
 }
 
-export function DataPage({ member, onLogin, target, desktop }: Props) {
+export function DataPage({ member, target, desktop }: Props) {
+  const canManage = canManageSongTab(member) // 회장단 · 관리자: 등록 · 수정 · 삭제 버튼이 보여요
   // 펼친 곡 칩 (한 번에 하나). 한 곡이 여러 공연에 있을 수 있어서 "토글 키:곡 번호"로 구분
   const [openSongKey, setOpenSongKey] = useState<string | null>(null)
   // 공연 토글을 직접 열고 닫은 기록. 기록이 없는 토글은 접힌 채로 시작
@@ -226,7 +227,7 @@ export function DataPage({ member, onLogin, target, desktop }: Props) {
               {open && (
                 <SongDetail
                   song={song}
-                  canManage={canManageSongs(member)}
+                  canManage={canManage}
                   onEdit={() => setEditingSong(song)}
                   onDeleted={(title) => {
                     setOpenSongKey(null)
@@ -262,8 +263,8 @@ export function DataPage({ member, onLogin, target, desktop }: Props) {
         key={b.mode === 'edit' ? `edit-${b.timetable.id}` : 'new'}
         songs={load.songs}
         timetable={b.mode === 'edit' ? b.timetable : undefined}
-        // 이미 있는 시간표 수정 · 삭제는 회장단 · 관리자만. 다른 부원은 보기만 해요.
-        readOnly={b.mode === 'edit' && !canManageTimetables(member)}
+        // 다른 부원은 이미 있는 시간표를 보기만 해요. (새로 등록하는 버튼은 아예 안 보임)
+        readOnly={!canManage}
         onDirtyChange={setBuilderDirty}
         inline={desktop}
         // 닫기 버튼은 시간표 칸이 이미 확인을 받아서, 여기서는 바로 닫아요
@@ -308,31 +309,34 @@ export function DataPage({ member, onLogin, target, desktop }: Props) {
           곡 <span>{songs.length}곡</span>
         </h2>
 
-        {/* 맨 위: [곡 등록 | 공연 등록] 반씩 한 줄. 누른 쪽 입력칸이 바로 아래에 펼쳐짐 */}
-        <div className="song-tools">
-          <button
-            type="button"
-            className={`tt-open-btn${panel === 'import' ? ' is-active' : ''}`}
-            aria-expanded={panel === 'import'}
-            onClick={() => togglePanel('import')}
-          >
-            {plusIcon}
-            곡 등록
-          </button>
-          <button
-            type="button"
-            className={`tt-open-btn${panel === 'show' ? ' is-active' : ''}`}
-            aria-expanded={panel === 'show'}
-            onClick={() => togglePanel('show')}
-            disabled={groups === null} // 공연 목록을 못 불러왔으면 등록할 수도 없음
-          >
-            {plusIcon}
-            공연 등록
-          </button>
-        </div>
+        {/* 맨 위: [곡 등록 | 공연 등록] 반씩 한 줄. 누른 쪽 입력칸이 바로 아래에 펼쳐짐
+            회장단 · 관리자에게만 보여요 */}
+        {canManage && (
+          <div className="song-tools">
+            <button
+              type="button"
+              className={`tt-open-btn${panel === 'import' ? ' is-active' : ''}`}
+              aria-expanded={panel === 'import'}
+              onClick={() => togglePanel('import')}
+            >
+              {plusIcon}
+              곡 등록
+            </button>
+            <button
+              type="button"
+              className={`tt-open-btn${panel === 'show' ? ' is-active' : ''}`}
+              aria-expanded={panel === 'show'}
+              onClick={() => togglePanel('show')}
+              disabled={groups === null} // 공연 목록을 못 불러왔으면 등록할 수도 없음
+            >
+              {plusIcon}
+              공연 등록
+            </button>
+          </div>
+        )}
 
-        <SongImport open={panel === 'import'} onClose={() => setPanel(null)} onImported={reload} />
-        {groups && (
+        {canManage && <SongImport open={panel === 'import'} onClose={() => setPanel(null)} onImported={reload} />}
+        {canManage && groups && (
           <ShowCreate
             open={panel === 'show'}
             onClose={() => setPanel(null)}
@@ -379,7 +383,7 @@ export function DataPage({ member, onLogin, target, desktop }: Props) {
                       <strong className={show ? undefined : 'is-none'}>{group.name}</strong>
                       <span className="show-toggle-count">{group.songs.length}곡</span>
                     </button>
-                    {show && (
+                    {show && canManage && (
                       <button type="button" className="show-edit-btn" onClick={() => setEditingShow(show)}>
                         곡 넣기 · 편집
                       </button>
@@ -391,7 +395,9 @@ export function DataPage({ member, onLogin, target, desktop }: Props) {
                       {group.songs.length > 0 ? (
                         renderChips(group.key, group.songs)
                       ) : (
-                        <p className="show-empty">아직 곡이 없어요. 오른쪽 위 버튼으로 곡을 넣어 주세요.</p>
+                        <p className="show-empty">
+                          {canManage ? '아직 곡이 없어요. 오른쪽 위 버튼으로 곡을 넣어 주세요.' : '아직 곡이 없어요.'}
+                        </p>
                       )}
                     </div>
                   )}
@@ -408,32 +414,31 @@ export function DataPage({ member, onLogin, target, desktop }: Props) {
         </h2>
 
         {/* 맨 위: [시간표 등록] (곡 등록 · 공연 등록처럼). 누르면 바로 아래에 펼쳐짐
-            시간표 등록은 로그인한 사람만 (연습이 한꺼번에 등록돼서). 로그인 전이면 로그인 화면으로 */}
-        <div className="tt-tools">
-          <button
-            type="button"
-            className={`tt-open-btn${builder?.mode === 'new' ? ' is-active' : ''}`}
-            aria-expanded={builder?.mode === 'new'}
-            onClick={() => {
-              if (!member) onLogin()
-              else switchBuilder(builder?.mode === 'new' ? null : { mode: 'new' })
-            }}
-            disabled={!!member && songs.length === 0}
-          >
-            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden>
-              <rect x="3.5" y="5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" strokeWidth="2" />
-              <path
-                d="M3.5 10h17M9 5v15M8 3v3M16 3v3"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
-            {member ? '시간표 등록' : '로그인하고 시간표 등록'}
-          </button>
-          {builder?.mode === 'new' && renderBuilder(builder)}
-        </div>
+            회장단 · 관리자에게만 보여요 */}
+        {canManage && (
+          <div className="tt-tools">
+            <button
+              type="button"
+              className={`tt-open-btn${builder?.mode === 'new' ? ' is-active' : ''}`}
+              aria-expanded={builder?.mode === 'new'}
+              onClick={() => switchBuilder(builder?.mode === 'new' ? null : { mode: 'new' })}
+              disabled={songs.length === 0}
+            >
+              <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden>
+                <rect x="3.5" y="5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" strokeWidth="2" />
+                <path
+                  d="M3.5 10h17M9 5v15M8 3v3M16 3v3"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              </svg>
+              시간표 등록
+            </button>
+            {builder?.mode === 'new' && renderBuilder(builder)}
+          </div>
+        )}
 
         {/* 시간표 카드: 누르면 그 카드 바로 아래에 시간표가 펼쳐짐 (곡 칩처럼, 한 번에 하나) */}
         {timetables.length > 0 && (
@@ -464,7 +469,7 @@ export function DataPage({ member, onLogin, target, desktop }: Props) {
         )}
       </section>
 
-      {editingShow && load.shows && (
+      {canManage && editingShow && load.shows && (
         <ShowSheet
           show={editingShow}
           shows={load.shows}
@@ -484,7 +489,7 @@ export function DataPage({ member, onLogin, target, desktop }: Props) {
         />
       )}
 
-      {editingSong && load.status === 'ready' && (
+      {canManage && editingSong && load.status === 'ready' && (
         <SongSheet
           song={editingSong}
           members={load.members}

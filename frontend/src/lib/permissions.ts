@@ -13,13 +13,11 @@ export function canViewGenTimepick(member: Member | null): boolean {
   return !!member?.can_view_gen_timepick
 }
 
-/** 곡을 수정 · 삭제할 수 있나요? (관리자 + 회장단) */
-export function canManageSongs(member: Member | null): boolean {
-  return !!member?.can_view_gen_timepick
-}
-
-/** 이미 있는 시간표를 수정 · 삭제할 수 있나요? (관리자 + 회장단. 새로 등록은 로그인만 하면 돼요) */
-export function canManageTimetables(member: Member | null): boolean {
+/**
+ * 곡·시간표 탭에서 등록 · 수정 · 삭제를 할 수 있나요? (관리자 + 회장단)
+ * 곡 · 공연 · 시간표 모두 같아요. 다른 부원은 보기만 해요.
+ */
+export function canManageSongTab(member: Member | null): boolean {
   return !!member?.can_view_gen_timepick
 }
 

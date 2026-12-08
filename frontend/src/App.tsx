@@ -117,10 +117,11 @@ export default function App() {
         ))}
       </nav>
 
-      {/* 연습 · 시간표는 로그인한 사람만 등록해요. 연습은 등록한 사람(과 관리자)이, 시간표는 회장단 · 관리자가 고칠 수 있어요. */}
+      {/* 연습은 로그인한 사람만 등록하고, 등록한 사람(과 관리자)만 고칠 수 있어요.
+          곡·시간표 탭은 회장단 · 관리자만 등록 · 수정 · 삭제하고, 다른 부원은 보기만 해요. */}
       {tab === 'schedule' && <SchedulePage member={member} desktop={desktopLayout} onLogin={() => setTab('account')}
         target={preview && databaseTarget?.kind === 'reservation' ? databaseTarget : undefined} />}
-      {tab === 'songs' && <DataPage member={member} desktop={desktopLayout} onLogin={() => setTab('account')}
+      {tab === 'songs' && <DataPage member={member} desktop={desktopLayout}
         target={preview && databaseTarget?.kind !== 'reservation' ? databaseTarget : undefined} />}
       {tab === 'setlist' && <SetlistPage />}
       {tab === 'show-schedule' && <ShowSchedulePage member={member} onLogin={() => setTab('account')} />}
