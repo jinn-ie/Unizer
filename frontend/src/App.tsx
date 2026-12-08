@@ -129,6 +129,7 @@ export default function App() {
         <MyPracticePage
           key={member?.id ?? 'guest'}
           member={member}
+          desktop={desktopLayout}
           onLogin={() => setTab('account')}
           // 로그인이 풀렸으면(예전 쿠키 등) 로그아웃 상태로 바꾸고 로그인 화면으로
           onSessionExpired={() => {

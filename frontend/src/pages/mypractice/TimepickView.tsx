@@ -40,6 +40,7 @@ interface Props {
   onRetrySave: () => void
   onRelogin: () => void // 로그인이 풀렸을 때 다시 로그인
   overlay?: ReactNode // 불러오는 중 · 실패 안내 (MyPracticePage 가 만들어 줘요)
+  desktop: boolean // 넓은 화면: '나'는 이 주 표 | 매주 표를 1:1로 나란히 보여줘요 (스위치 없이)
 }
 
 // 여럿을 겹쳐 보는 화면: 내가 리더인 곡의 팀 / 내 기수 전체 (회장단 · 관리자만)
@@ -94,6 +95,7 @@ export function TimepickView({
   onRetrySave,
   onRelogin,
   overlay,
+  desktop,
 }: Props) {
   const [target, setTarget] = useState<Target>({ kind: 'me' })
   const [mode, setMode] = useState<Mode>('day')
@@ -219,45 +221,48 @@ export function TimepickView({
 
   // ── 표에 넘길 값 ──
   const isGroup = target.kind !== 'me' // 곡 팀 · 기수 전체
-  const isWeekly = !isGroup && mode === 'weekly'
+  // 넓은 화면: 화면을 1:1로 나눠요. '나'는 이 주 표 | 매주 표를 둘 다 보여줘서 스위치가 필요 없어요
+  const isWeekly = !isGroup && !desktop && mode === 'weekly'
 
-  const columns: GridColumn[] = isWeekly
-    ? WEEKDAYS.map((dow) => ({ dow, date: null, isToday: false }))
-    : days.map((d) => ({ dow: WEEKDAYS[d.getDay()], date: d.getDate(), isToday: isSameDay(d, now) }))
+  // 이 주 표 (날짜): '나'와 여럿 화면이 같이 써요
+  const dayColumns: GridColumn[] = days.map((d) => ({
+    dow: WEEKDAYS[d.getDay()],
+    date: d.getDate(),
+    isToday: isSameDay(d, now),
+  }))
+  const dayCellOf = (col: number, min: number): GridCell | null => {
+    const cls = MY_CELL_CLASS[cellState(myPick, myPractice, days[col], min)]
+    return cls ? { className: cls } : null
+  }
+  const dayPaint: GridPaint = {
+    busyAt: (col, min) => isBusy(cellState(myPick, myPractice, days[col], min)),
+    lockedAt: (col, min) => myPractice.has(dayKey(days[col], min)),
+    // 저장 범위 = 이 주 (일요일 날짜)
+    set: (col, min, busy) => onEditPick((tp) => setDayCell(tp, days[col], min, busy), toDateKey(weekStart)),
+  }
 
-  let cellOf: (col: number, min: number) => GridCell | null
-  let paint: GridPaint | undefined
-  if (isGroup) {
-    // 되는 사람이 많을수록 진한 청록. 모두 안 되면 회색
-    cellOf = (col, min) => {
-      const total = groupMembers.length
-      if (total === 0) return null
-      const free = splitPeople(col, min).free.length // 되는 사람 수
-      if (free === 0) return { className: 'is-busy' }
-      // 모두 되는 칸만 가장 진한 4단계 (리더가 제일 먼저 찾을 칸이라 따로 눈에 띄게)
-      // 나머지는 되는 사람 비율로 1~3단계 + 되는 사람 수
-      if (free === total) return { className: 'is-lv4' }
-      const level = Math.ceil((free / total) * 3)
-      return { className: `is-lv${level}`, text: String(free) }
-    }
-  } else if (isWeekly) {
-    cellOf = (col, min) => ({ className: myPick.weekly.has(weeklyKey(col, min)) ? 'is-busy' : 'is-free' })
-    paint = {
-      busyAt: (col, min) => myPick.weekly.has(weeklyKey(col, min)),
-      lockedAt: () => false,
-      set: (col, min, busy) => onEditPick((tp) => setWeeklyCell(tp, col, min, busy), 'weekly'),
-    }
-  } else {
-    cellOf = (col, min) => {
-      const cls = MY_CELL_CLASS[cellState(myPick, myPractice, days[col], min)]
-      return cls ? { className: cls } : null
-    }
-    paint = {
-      busyAt: (col, min) => isBusy(cellState(myPick, myPractice, days[col], min)),
-      lockedAt: (col, min) => myPractice.has(dayKey(days[col], min)),
-      // 저장 범위 = 이 주 (일요일 날짜)
-      set: (col, min, busy) => onEditPick((tp) => setDayCell(tp, days[col], min, busy), toDateKey(weekStart)),
-    }
+  // 매주 표 (요일만, 날짜 없음)
+  const weeklyColumns: GridColumn[] = WEEKDAYS.map((dow) => ({ dow, date: null, isToday: false }))
+  const weeklyCellOf = (col: number, min: number): GridCell => ({
+    className: myPick.weekly.has(weeklyKey(col, min)) ? 'is-busy' : 'is-free',
+  })
+  const weeklyPaint: GridPaint = {
+    busyAt: (col, min) => myPick.weekly.has(weeklyKey(col, min)),
+    lockedAt: () => false,
+    set: (col, min, busy) => onEditPick((tp) => setWeeklyCell(tp, col, min, busy), 'weekly'),
+  }
+
+  // 여럿 화면: 되는 사람이 많을수록 진한 청록. 모두 안 되면 회색
+  const groupCellOf = (col: number, min: number): GridCell | null => {
+    const total = groupMembers.length
+    if (total === 0) return null
+    const free = splitPeople(col, min).free.length // 되는 사람 수
+    if (free === 0) return { className: 'is-busy' }
+    // 모두 되는 칸만 가장 진한 4단계 (리더가 제일 먼저 찾을 칸이라 따로 눈에 띄게)
+    // 나머지는 되는 사람 비율로 1~3단계 + 되는 사람 수
+    if (free === total) return { className: 'is-lv4' }
+    const level = Math.ceil((free / total) * 3)
+    return { className: `is-lv${level}`, text: String(free) }
   }
 
   // 주를 넘기거나 대상을 바꾸면 고른 칸은 지워요
@@ -342,47 +347,141 @@ export function TimepickView({
 
   const genOn = target.kind === 'gen'
 
+  // 볼 수 있는 여럿 화면이 있을 때만: [나] [42기 전체] [곡A] [곡B]
+  // 기수 칩은 회장단 · 관리자에게만. 곡이 많아 옆으로 밀려도 잘 보이게 '나' 바로 옆에 둬요
+  const chips = (teamSongs.length > 0 || showGenChip) && (
+    <div className="tp-chips" role="group" aria-label="누구의 타임픽">
+      <button
+        type="button"
+        className={`tp-chip${!isGroup ? ' is-on' : ''}`}
+        aria-pressed={!isGroup}
+        onClick={() => pickTarget({ kind: 'me' })}
+      >
+        나
+      </button>
+      {showGenChip && (
+        <button
+          type="button"
+          className={`tp-chip${genOn ? ' is-on' : ''}`}
+          aria-pressed={genOn}
+          onClick={() => pickTarget({ kind: 'gen', gen: member.gen })}
+        >
+          {member.gen}기 전체
+        </button>
+      )}
+      {teamSongs.map((s) => {
+        const on = target.kind === 'team' && target.songId === s.id
+        return (
+          <button
+            key={s.id}
+            type="button"
+            className={`tp-chip${on ? ' is-on' : ''}`}
+            aria-pressed={on}
+            onClick={() => pickTarget({ kind: 'team', songId: s.id })}
+          >
+            {s.title}
+          </button>
+        )
+      })}
+    </div>
+  )
+
+  // 주 이동 줄 / 매주 제목 (매주 표는 날짜가 없어서 주 이동 대신 제목)
+  const weekNav = <WeekNav weekStart={weekStart} isThisWeek={isThisWeek} onShift={shiftWeek} onToday={goToday} />
+  const weeklyHead = (
+    <div className="tp-weekly-head">
+      <strong>매주 반복</strong>
+      <span>수업 · 알바 등 반복 일정 | 유디 연습 표시할 필요 X</span>
+    </div>
+  )
+
+  /** '나'의 색 설명: 가능 / 불가능 (매주 표면 '매주 불가능') */
+  const myLegend = (weekly: boolean) => (
+    <ul className="legend tp-legend" aria-label="칸 색 설명">
+      <li>
+        <i className="tp-sw is-free" />
+        가능
+      </li>
+      <li>
+        <i className="tp-sw is-busy" />
+        {weekly ? '매주 불가능' : '불가능'}
+      </li>
+      {/* 유디 연습(곡명이 든 회색 막대)은 따로 설명하지 않아요. 회색 = 불가능으로 충분해서 */}
+    </ul>
+  )
+
+  // 여럿 화면의 색 설명: 모두 안 됨 [회색][옅은 청록 … 진한 청록] 모두 됨
+  const groupLegend = (
+    <ul className="legend tp-legend" aria-label="칸 색 설명">
+      <li className="tp-legend-scale">
+        모두 안 됨
+        <span className="tp-sw-row" aria-hidden>
+          <i className="tp-sw is-busy" />
+          <i className="tp-sw is-lv1" />
+          <i className="tp-sw is-lv2" />
+          <i className="tp-sw is-lv3" />
+          <i className="tp-sw is-lv4" />
+        </span>
+        모두 됨
+      </li>
+    </ul>
+  )
+
+  // 여럿 화면의 표 (보기 전용, 칸을 누르면 그 칸의 사람들을 보여줘요)
+  const groupGrid = (
+    <TimepickGrid
+      columns={dayColumns}
+      cellOf={groupCellOf}
+      onTapCell={(col, min) => setSelected({ col, min })}
+      selected={selected}
+    />
+  )
+
+  // 넓은 화면의 '나': 왼쪽 이 주 표 | 오른쪽 매주 표 (1:1)
+  // 두 표 모두 바로 칠할 수 있어서 [이 주만 | 매주] 스위치는 없어요.
+  if (desktop && !isGroup) {
+    return (
+      <>
+        {chips && <div className="tp-bar">{chips}</div>}
+
+        <main className="tp-split">
+          <section className="tp-pane" aria-label="이 주만">
+            {weekNav}
+            {myLegend(false)}
+            <div className="cal-wrap">
+              <TimepickGrid
+                columns={dayColumns}
+                cellOf={dayCellOf}
+                blocks={myBlocks}
+                paint={dayPaint}
+              />
+              {overlay}
+            </div>
+          </section>
+
+          <section className="tp-pane" aria-label="매주">
+            {weeklyHead}
+            {myLegend(true)}
+            <div className="cal-wrap">
+              <TimepickGrid
+                columns={weeklyColumns}
+                cellOf={weeklyCellOf}
+                paint={weeklyPaint}
+              />
+              {overlay}
+            </div>
+          </section>
+        </main>
+
+        {saveLine && <p className="week-summary tp-summary">{saveLine}</p>}
+      </>
+    )
+  }
+
   return (
     <>
       <div className="tp-bar">
-        {/* 볼 수 있는 여럿 화면이 있을 때만: [나] [42기 전체] [곡A] [곡B]
-            기수 칩은 회장단 · 관리자에게만. 곡이 많아 옆으로 밀려도 잘 보이게 '나' 바로 옆에 둬요 */}
-        {(teamSongs.length > 0 || showGenChip) && (
-          <div className="tp-chips" role="group" aria-label="누구의 타임픽">
-            <button
-              type="button"
-              className={`tp-chip${!isGroup ? ' is-on' : ''}`}
-              aria-pressed={!isGroup}
-              onClick={() => pickTarget({ kind: 'me' })}
-            >
-              나
-            </button>
-            {showGenChip && (
-              <button
-                type="button"
-                className={`tp-chip${genOn ? ' is-on' : ''}`}
-                aria-pressed={genOn}
-                onClick={() => pickTarget({ kind: 'gen', gen: member.gen })}
-              >
-                {member.gen}기 전체
-              </button>
-            )}
-            {teamSongs.map((s) => {
-              const on = target.kind === 'team' && target.songId === s.id
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  className={`tp-chip${on ? ' is-on' : ''}`}
-                  aria-pressed={on}
-                  onClick={() => pickTarget({ kind: 'team', songId: s.id })}
-                >
-                  {s.title}
-                </button>
-              )
-            })}
-          </div>
-        )}
+        {chips}
 
         {/* 나를 칠할 때만: 이 주만(날짜) / 매주(요일) */}
         {!isGroup && (
@@ -407,54 +506,21 @@ export function TimepickView({
         )}
       </div>
 
-      {/* 매주 모드는 날짜가 없어서 주 이동 대신 제목 */}
-      {isWeekly ? (
-        <div className="tp-weekly-head">
-          <strong>매주 반복</strong>
-          <span>수업 · 알바등 반복 일정 | 유디 연습 표시할 필요 X</span>
-        </div>
-      ) : (
-        <WeekNav weekStart={weekStart} isThisWeek={isThisWeek} onShift={shiftWeek} onToday={goToday} />
-      )}
+      {isWeekly ? weeklyHead : weekNav}
 
-      <ul className="legend tp-legend" aria-label="칸 색 설명">
-        {isGroup ? (
-          // 팀: 모두 안 됨 [회색][옅은 청록 … 진한 청록] 모두 됨
-          <li className="tp-legend-scale">
-            모두 안 됨
-            <span className="tp-sw-row" aria-hidden>
-              <i className="tp-sw is-busy" />
-              <i className="tp-sw is-lv1" />
-              <i className="tp-sw is-lv2" />
-              <i className="tp-sw is-lv3" />
-              <i className="tp-sw is-lv4" />
-            </span>
-            모두 됨
-          </li>
-        ) : (
-          <>
-            <li>
-              <i className="tp-sw is-free" />
-              가능
-            </li>
-            <li>
-              <i className="tp-sw is-busy" />
-              {isWeekly ? '매주 불가능' : '불가능'}
-            </li>
-            {/* 유디 연습(곡명이 든 회색 막대)은 따로 설명하지 않아요. 회색 = 불가능으로 충분해서 */}
-          </>
-        )}
-      </ul>
+      {isGroup ? groupLegend : myLegend(isWeekly)}
 
       <main className="cal-wrap" {...(isGroup ? swipe : {})}>
-        <TimepickGrid
-          columns={columns}
-          cellOf={cellOf}
-          blocks={isGroup || isWeekly ? [] : myBlocks}
-          paint={paint}
-          onTapCell={isGroup ? (col, min) => setSelected({ col, min }) : undefined}
-          selected={isGroup ? selected : null}
-        />
+        {isGroup ? (
+          groupGrid
+        ) : (
+          <TimepickGrid
+            columns={isWeekly ? weeklyColumns : dayColumns}
+            cellOf={isWeekly ? weeklyCellOf : dayCellOf}
+            blocks={isWeekly ? [] : myBlocks}
+            paint={isWeekly ? weeklyPaint : dayPaint}
+          />
+        )}
         {overlay ?? groupOverlay}
       </main>
 
