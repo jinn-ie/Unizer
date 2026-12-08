@@ -353,6 +353,30 @@ export function DataPage({ member, onLogin, target }: Props) {
         <h2>
           시간표 <span>{timetables.length}개</span>
         </h2>
+
+        {/* 맨 위: [시간표 생성] (곡 등록 · 공연 만들기처럼)
+            시간표 생성은 로그인한 사람만 (연습이 한꺼번에 등록돼서). 로그인 전이면 로그인 화면으로 */}
+        <div className="tt-tools">
+          <button
+            type="button"
+            className="tt-open-btn"
+            onClick={() => (member ? setBuilder({ mode: 'new' }) : onLogin())}
+            disabled={!!member && songs.length === 0}
+          >
+            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden>
+              <rect x="3.5" y="5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" strokeWidth="2" />
+              <path
+                d="M3.5 10h17M9 5v15M8 3v3M16 3v3"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            </svg>
+            {member ? '시간표 생성' : '로그인하고 시간표 생성'}
+          </button>
+        </div>
+
         {timetables.length > 0 && (
           <ul className="tt-list">
             {timetables.map((t) => (
@@ -371,25 +395,6 @@ export function DataPage({ member, onLogin, target }: Props) {
           </ul>
         )}
 
-        {/* 시간표 생성은 로그인한 사람만 (연습이 한꺼번에 등록돼서). 로그인 전이면 로그인 화면으로 */}
-        <button
-          type="button"
-          className="tt-open-btn"
-          onClick={() => (member ? setBuilder({ mode: 'new' }) : onLogin())}
-          disabled={!!member && songs.length === 0}
-        >
-          <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden>
-            <rect x="3.5" y="5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" strokeWidth="2" />
-            <path
-              d="M3.5 10h17M9 5v15M8 3v3M16 3v3"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </svg>
-          {member ? '시간표 생성' : '로그인하고 시간표 생성'}
-        </button>
       </section>
 
       {builder && (

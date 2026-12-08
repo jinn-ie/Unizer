@@ -129,6 +129,15 @@
   margin-top: 0;
 }
 
+/* 시간표 탭 맨 위 [시간표 생성] (곡 등록 · 공연 만들기와 같은 자리) */
+.tt-tools {
+  margin-bottom: 12px;
+}
+
+.tt-tools .tt-open-btn {
+  margin-top: 0;
+}
+
 /* 펼쳐 둔 쪽: 점선 → 실선으로 바꿔서 "열려 있음" 표시 */
 .song-tools .tt-open-btn.is-active {
   border-style: solid;
@@ -239,7 +248,7 @@
   color: var(--faint);
 }
 
-/* 곡 칩 아래: 시간표 생성 버튼 */
+/* 점선 버튼: 곡 등록 · 공연 만들기 · 시간표 생성 */
 .tt-open-btn {
   width: 100%;
   height: 44px;
