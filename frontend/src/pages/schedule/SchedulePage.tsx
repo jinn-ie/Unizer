@@ -6,6 +6,7 @@ import {
   addDays,
   isSameDay,
   parseDateKey,
+  startOfDay,
   startOfWeek,
   toDateKey,
 } from '../../lib/date'
@@ -87,6 +88,11 @@ export function SchedulePage({ member, desktop, onLogin, target }: Props) {
 
   const notes = useMemo(() => (load.status === 'ready' ? load.notes : []), [load])
 
+  // 데스크톱: 날짜 보드가 팝업이 아니라 캘린더 오른쪽에 늘 붙어 있어요.
+  // 아직 아무 날도 고르지 않았으면 오늘 연습을 보여줘요.
+  // 모바일: 날짜를 눌렀을 때만 아래에서 올라오는 팝업으로 보여줘요.
+  const shownSheet = sheet ?? (desktop ? { day: startOfDay(now) } : null)
+
   const shiftWeek = useCallback((n: number) => setWeekStart((w) => addDays(w, 7 * n)), [])
 
   // 좌우 스와이프로 주 이동
@@ -136,10 +142,13 @@ export function SchedulePage({ member, desktop, onLogin, target }: Props) {
           weekStart={weekStart}
           isThisWeek={isThisWeek}
           onShift={shiftWeek}
-          onToday={() => setWeekStart(thisWeek)}
+          onToday={() => {
+            setWeekStart(thisWeek)
+            setSheet(null) // 데스크톱 오른쪽 보드도 오늘로 돌아가요
+          }}
         />
 
-        <ul className="legend" aria-label={desktop ? '공간 색상' : '공간 색상 (날짜 칸 안 왼쪽부터)'}>
+        <ul className="legend" aria-label="공간 색상 (날짜 칸 안 왼쪽부터)">
           {SPACES.map((s) => (
             <li key={s.key}>
               <i style={{ background: s.color }} />
@@ -149,54 +158,61 @@ export function SchedulePage({ member, desktop, onLogin, target }: Props) {
         </ul>
       </div>
 
-      <main className="cal-wrap" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-        <WeekCalendar
-          weekStart={weekStart}
-          items={items}
-          now={now}
-          layout={desktop ? 'single' : 'spaces'}
-          onSelectDay={(day, focusKey) => setSheet({ day, focusKey })}
-        />
+      {/* 데스크톱에서는 캘린더(왼쪽 60%) | 날짜 보드(오른쪽 40%)로 나란히 놓여요 */}
+      <div className="schedule-body">
+        <main className="cal-wrap" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+          <WeekCalendar
+            weekStart={weekStart}
+            items={items}
+            now={now}
+            selectedDay={desktop ? shownSheet?.day : undefined}
+            onSelectDay={(day, focusKey) => setSheet({ day, focusKey })}
+          />
 
-        {load.status === 'loading' && <div className="cal-overlay">불러오는 중…</div>}
+          {load.status === 'loading' && <div className="cal-overlay">불러오는 중…</div>}
 
-        {load.status === 'error' && (
-          <div className="cal-overlay">
-            <div className="error-card">
-              <strong>연습 정보를 불러오지 못했어요</strong>
-              <p>백엔드 서버가 켜져 있는지 확인해 주세요.</p>
-              <button
-                type="button"
-                className="retry-btn"
-                onClick={() => {
-                  setLoad({ status: 'loading' })
-                  setReloadKey((k) => k + 1)
-                }}
-              >
-                다시 시도
-              </button>
+          {load.status === 'error' && (
+            <div className="cal-overlay">
+              <div className="error-card">
+                <strong>연습 정보를 불러오지 못했어요</strong>
+                <p>백엔드 서버가 켜져 있는지 확인해 주세요.</p>
+                <button
+                  type="button"
+                  className="retry-btn"
+                  onClick={() => {
+                    setLoad({ status: 'loading' })
+                    setReloadKey((k) => k + 1)
+                  }}
+                >
+                  다시 시도
+                </button>
+              </div>
             </div>
-          </div>
-        )}
-      </main>
+          )}
+        </main>
 
-      {sheet && (
-        <DaySheet
-          day={sheet.day}
-          focusKey={sheet.focusKey}
-          initialEditKey={sheet.editKey}
-          items={items}
-          notes={notes.filter((n) => n.date_on === toDateKey(sheet.day))}
-          member={member}
-          onLogin={onLogin}
-          onClose={() => setSheet(null)}
-          onChanged={(focusKey) => {
-            // 추가/수정/삭제 후 다시 불러오고, 바뀐 연습을 목록에서 강조
-            setSheet((s) => s && { ...s, focusKey })
-            setReloadKey((k) => k + 1)
-          }}
-        />
-      )}
+        {shownSheet && (
+          <DaySheet
+            // 다른 날로 바꾸면 열려 있던 수정/삭제 버튼 · 입력창을 처음 상태로 돌려요
+            key={toDateKey(shownSheet.day)}
+            panel={desktop}
+            day={shownSheet.day}
+            focusKey={shownSheet.focusKey}
+            initialEditKey={shownSheet.editKey}
+            items={items}
+            notes={notes.filter((n) => n.date_on === toDateKey(shownSheet.day))}
+            member={member}
+            onLogin={onLogin}
+            onClose={() => setSheet(null)}
+            onChanged={(focusKey) => {
+              // 추가/수정/삭제 후 다시 불러오고, 바뀐 연습을 목록에서 강조
+              // (데스크톱에서 오늘 보드를 고친 경우엔 sheet 가 비어 있어서, 보이는 날로 채워요)
+              setSheet({ ...shownSheet, focusKey, editKey: undefined })
+              setReloadKey((k) => k + 1)
+            }}
+          />
+        )}
+      </div>
     </>
   )
 }

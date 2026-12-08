@@ -52,6 +52,32 @@
   .desktop-preview .sheet-handle {
     display: none;
   }
+
+  /* 캘린더 오른쪽에 늘 붙어 있는 보드: 캘린더와 같은 높이, 넘치면 보드 안에서 스크롤 */
+  /* 세로로 쌓는 상자(flex)로 바꿔서, 연습이 적어도 등록 · 메모 칸을 맨 아래로 밀어요 */
+  .desktop-preview .sheet.is-panel {
+    max-width: none;
+    max-height: none;
+    height: 100%; /* 늘 캘린더와 같은 높이 = 화면 아래 끝까지 */
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border-radius: 16px;
+    animation: none;
+  }
+
+  /* 내용이 많아도 줄어들지 않고, 넘치면 보드 안에서 스크롤해요 */
+  .desktop-preview .sheet.is-panel > * {
+    flex-shrink: 0;
+  }
+
+  /* 등록 · 메모 칸: 내용이 적으면 margin-top: auto 로 맨 아래에,
+     많으면 sticky 로 스크롤해도 아래에 붙어 있어요.
+     아래 여백은 보드의 둥근 모서리 안에 들어오게 */
+  .desktop-preview .sheet.is-panel .sheet-add {
+    margin-top: auto;
+    padding-bottom: 16px;
+  }
 }
 
 .sheet-head {
