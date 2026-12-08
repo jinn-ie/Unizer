@@ -48,24 +48,6 @@
   color: var(--teal);
 }
 
-.leader-key {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-style: normal;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.leader-key i {
-  width: 14px;
-  height: 9px;
-  border-radius: 999px;
-  background: rgba(62, 193, 168, 0.45);
-}
-
 .name-list {
   list-style: none;
   margin: 0;

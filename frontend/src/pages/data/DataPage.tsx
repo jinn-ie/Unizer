@@ -248,9 +248,6 @@ export function DataPage({ member, onLogin, target }: Props) {
       <section className="data-sec">
         <h2>
           곡 <span>{songs.length}곡</span>
-          <em className="leader-key">
-            <i /> 리더
-          </em>
         </h2>
 
         {/* 맨 위: [곡 등록 | 공연 만들기] 반씩 한 줄. 누른 쪽 입력칸이 바로 아래에 펼쳐짐 */}
