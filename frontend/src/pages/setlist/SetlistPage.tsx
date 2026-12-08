@@ -132,7 +132,7 @@ function SetlistDraft({ songs, members, external = false }: {
     <div className="setlist-columns">
       <section className="setlist-panel">
         <h3>공연 곡 <span>{songs.length}곡</span></h3>
-        {songs.length === 0 && <p>곡 탭에서 이 공연에 곡을 넣어 주세요.</p>}
+        {songs.length === 0 && <p>곡·시간표 탭에서 이 공연에 곡을 넣어 주세요.</p>}
         {songs.length > 0 && (
           <>
             <div className="setlist-settings">
@@ -384,7 +384,7 @@ export function SetlistPage() {
       </nav>
       <section hidden={mode !== 'regular'} aria-label="정규 공연 리스트">
       {state.shows.length === 0 ? (
-        <p>곡 탭에서 공연을 만든 뒤 리스트를 짤 수 있어요.</p>
+        <p>곡·시간표 탭에서 공연을 등록한 뒤 리스트를 짤 수 있어요.</p>
       ) : (
         <label className="setlist-select">
           공연
@@ -397,7 +397,7 @@ export function SetlistPage() {
       {show && (
         songs.length === songIds.size
           ? <SetlistDraft key={show.id} songs={songs} members={state.members} />
-          : <p>공연 곡 목록이 바뀌었어요. 곡 탭에서 공연을 확인해 주세요.</p>
+          : <p>공연 곡 목록이 바뀌었어요. 곡·시간표 탭에서 공연을 확인해 주세요.</p>
       )}
       </section>
       <section hidden={mode !== 'external'} aria-label="외부 공연 리스트">

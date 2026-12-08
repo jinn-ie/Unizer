@@ -10,7 +10,7 @@ interface Props {
   onCreated: (show: Show) => void
 }
 
-// 곡 탭 맨 위 "+ 공연 만들기"를 누르면 펼쳐지는 이름 입력칸. 곡 없이 이름만으로 빈 공연을 만들어요.
+// 곡 탭 맨 위 "+ 공연 등록"을 누르면 펼쳐지는 이름 입력칸. 곡 없이 이름만으로 빈 공연을 등록해요.
 export function ShowCreate({ open, onClose, names, onCreated }: Props) {
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
@@ -19,7 +19,7 @@ export function ShowCreate({ open, onClose, names, onCreated }: Props) {
   const trimmed = name.trim()
   const taken = names.includes(trimmed)
 
-  // 취소 · 만들기 끝: 입력한 이름도 비우고 접기
+  // 취소 · 등록 끝: 입력한 이름도 비우고 접기
   function close() {
     setName('')
     setError(null)
@@ -35,7 +35,7 @@ export function ShowCreate({ open, onClose, names, onCreated }: Props) {
       close()
       onCreated(show)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '공연을 만들지 못했어요.')
+      setError(e instanceof Error ? e.message : '공연을 등록하지 못했어요.')
     } finally {
       setBusy(false)
     }
@@ -61,7 +61,7 @@ export function ShowCreate({ open, onClose, names, onCreated }: Props) {
           }}
         />
         <button type="button" className="show-create-ok" onClick={submit} disabled={!trimmed || taken || busy}>
-          {busy ? '만드는 중…' : '만들기'}
+          {busy ? '등록하는 중…' : '등록'}
         </button>
       </div>
       {taken && <p className="show-create-error">같은 이름의 공연이 이미 있어요.</p>}

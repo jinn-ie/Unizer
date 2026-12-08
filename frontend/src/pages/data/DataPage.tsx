@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { fetchMembers, fetchReservations, fetchShows, fetchSongMembers, fetchSongs, fetchTimetables } from '../../api'
-import type { DatabaseTarget, Member, Reservation, Show, Song, SongMember, Timetable } from '../../types'
-import { parseDateKey, parseLocal, toDateKey } from '../../lib/date'
+import { fetchMembers, fetchShows, fetchSongMembers, fetchSongs, fetchTimetables } from '../../api'
+import type { DatabaseTarget, Member, Show, Song, SongMember, Timetable } from '../../types'
+import { parseDateKey, toDateKey } from '../../lib/date'
 import { isAdmin } from '../../lib/permissions'
 import { Toast } from '../../components/Toast'
 import { ShowCreate } from './ShowCreate'
@@ -18,13 +18,12 @@ type LoadState =
       members: Member[]
       songs: Song[]
       songMembers: SongMember[]
-      reservations: Reservation[]
       timetables: Timetable[]
       shows: Show[] | null // null = 공연 목록을 못 불러옴 → 공연 구분 없이 곡만 보여줌
-      loadedAt: number // 불러온 시각 (이후에 끝나는 연습 = 예정된 연습)
+      loadedAt: number // 불러온 시각 (시간표가 지났는지 · 진행 중인지 판단하는 기준)
     }
 
-// 시간표 창: 새로 만들기 / 저장된 시간표 고치기
+// 펼친 시간표 칸: 새로 등록('시간표 등록' 버튼 아래) / 저장된 시간표 보기 · 고치기(그 카드 아래)
 type Builder = { mode: 'new' } | { mode: 'edit'; timetable: Timetable }
 
 /** "2026-11-24" → "11/24" */
@@ -40,6 +39,21 @@ function timetableStatus(t: Timetable, today: string): { label: string; cls: str
   return { label: '진행 중', cls: 'is-now' }
 }
 
+// 한글로 시작하는 제목인지 (완성된 글자 가~힣, 자음 · 모음 ㄱ~ㅣ)
+const HANGUL_START = /^[가-힣ㄱ-ㆎ]/
+
+/**
+ * 곡 제목 정렬: 영어(한글이 아닌 제목) 먼저 → 한글 가나다순
+ * - 같은 무리 안에서는 대소문자를 가리지 않고, 숫자는 크기대로 (2 < 10)
+ * - 'ko' 정렬만 쓰면 한글이 영어보다 앞에 와서, 무리를 먼저 나눠요
+ */
+function compareTitle(a: string, b: string): number {
+  const ka = HANGUL_START.test(a.trim()) ? 1 : 0
+  const kb = HANGUL_START.test(b.trim()) ? 1 : 0
+  if (ka !== kb) return ka - kb
+  return a.localeCompare(b, ka ? 'ko' : 'en', { sensitivity: 'base', numeric: true })
+}
+
 // 공연 토글 하나 (또는 맨 아래 "미분류")
 interface SongGroup {
   key: string // "show-3" / "none"
@@ -47,15 +61,17 @@ interface SongGroup {
   show: Show | null // 미분류면 null
 }
 
-// 곡 탭: [곡 등록 | 공연 만들기] 버튼 + 공연별 토글 안에 곡 칩(누르면 인원·예정 연습·멤버) / 시간표 목록 · 생성
+// 곡 탭: [곡 등록 | 공연 등록] 버튼 + 공연별 토글 안에 곡 칩(누르면 인원·멤버) / [시간표 등록] + 시간표 목록
+// (버튼 이름은 모두 '등록'으로 맞춰요. 연습 등록 · "연습 N건 등록하기"와 같은 말)
 // (부원 목록은 곡 멤버 이름을 보여주는 데 써요)
 interface Props {
   member: Member | null // 로그인한 부원 (로그인 전이면 null)
   onLogin: () => void // 로그인 화면으로 가기
   target?: Exclude<DatabaseTarget, { kind: 'reservation' }>
+  desktop: boolean // 데스크톱 레이아웃: 시간표가 팝업 대신 곡 탭 안에 펼쳐져요
 }
 
-export function DataPage({ member, onLogin, target }: Props) {
+export function DataPage({ member, onLogin, target, desktop }: Props) {
   // 펼친 곡 칩 (한 번에 하나). 한 곡이 여러 공연에 있을 수 있어서 "토글 키:곡 번호"로 구분
   const [openSongKey, setOpenSongKey] = useState<string | null>(null)
   // 공연 토글을 직접 열고 닫은 기록. 기록이 없는 토글은 접힌 채로 시작
@@ -63,7 +79,8 @@ export function DataPage({ member, onLogin, target }: Props) {
   const [showEditor, setEditingShow] = useState<Show | null>() // 곡 넣기 · 편집 시트
   // 곡 탭 맨 위 두 버튼 중 펼친 것 (한 번에 하나만)
   const [panel, setPanel] = useState<'import' | 'show' | null>(null)
-  const [timetableEditor, setBuilder] = useState<Builder | null>() // 시간표 창
+  const [timetableEditor, setBuilder] = useState<Builder | null>() // 펼친 시간표 칸 (한 번에 하나)
+  const [builderDirty, setBuilderDirty] = useState(false) // 펼친 시간표 칸에 고친 게 있는지
   const [toast, setToast] = useState<{ id: number; message: string } | null>(null)
   const [load, setLoad] = useState<LoadState>({ status: 'loading' })
   const [reloadKey, setReloadKey] = useState(0)
@@ -84,19 +101,16 @@ export function DataPage({ member, onLogin, target }: Props) {
       fetchMembers(controller.signal),
       fetchSongs(controller.signal),
       fetchSongMembers(controller.signal),
-      // 예정 연습 수는 부가 정보라, 실패해도 빈 목록으로 두고 곡 목록은 그대로 보여줌
-      fetchReservations(controller.signal).catch(() => [] as Reservation[]),
       fetchTimetables(controller.signal).catch(() => [] as Timetable[]),
       // 공연도 부가 정보: 실패하면 null 로 두고 예전처럼 곡만 보여줌
       fetchShows(controller.signal).catch(() => null),
     ])
-      .then(([members, songs, songMembers, reservations, timetables, shows]) =>
+      .then(([members, songs, songMembers, timetables, shows]) =>
         setLoad({
           status: 'ready',
           members,
           songs,
           songMembers,
-          reservations,
           timetables,
           shows,
           loadedAt: Date.now(),
@@ -111,16 +125,13 @@ export function DataPage({ member, onLogin, target }: Props) {
     return () => controller.abort()
   }, [reloadKey])
 
-  // 곡별 참여자 (리더가 맨 앞) + 아직 끝나지 않은 연습 수
+  // 곡별 참여자 (리더가 맨 앞)
+  // 곡은 영어 → 한글 가나다순으로 정렬해 둬요. 아래 공연 토글 · 미분류도 이 순서를 그대로 따라가요.
   const songs = useMemo(() => {
     if (load.status !== 'ready') return []
     const memberById = new Map(load.members.map((m) => [m.id, m]))
-    const upcoming = new Map<number, number>()
-    for (const r of load.reservations) {
-      if (r.song_id === null || parseLocal(r.end_at).getTime() <= load.loadedAt) continue
-      upcoming.set(r.song_id, (upcoming.get(r.song_id) ?? 0) + 1)
-    }
-    return load.songs.map((song) => {
+    const sorted = [...load.songs].sort((a, b) => compareTitle(a.title, b.title))
+    return sorted.map((song) => {
       const rows = load.songMembers
         .filter((sm) => sm.song_id === song.id)
         .sort((a, b) => Number(b.leader) - Number(a.leader))
@@ -130,13 +141,12 @@ export function DataPage({ member, onLogin, target }: Props) {
           const m = memberById.get(sm.member_id)
           return m ? [{ ...m, leader: sm.leader }] : []
         }),
-        upcoming: upcoming.get(song.id) ?? 0,
       }
     })
   }, [load])
 
   // 공연 토글 목록: 최근에 만든 공연이 위, 어느 공연에도 없는 곡은 맨 아래 "미분류"
-  // 토글 안의 곡 순서는 곡 목록 순서 그대로
+  // 토글 안의 곡 순서는 영어 → 한글 가나다순 (compareTitle)
   const groups = useMemo(() => {
     if (load.status !== 'ready' || load.shows === null) return null
     const shows = [...load.shows].sort((a, b) => b.id - a.id) // 번호가 클수록 최근에 만든 공연
@@ -189,7 +199,7 @@ export function DataPage({ member, onLogin, target }: Props) {
     )
   }
 
-  // 곡 칩 목록 (누르면 바로 아래에 인원 · 예정 연습 · 멤버)
+  // 곡 칩 목록 (누르면 바로 아래에 인원 · 멤버)
   function renderChips(groupKey: string, list: typeof songs) {
     return (
       <div className="song-chips">
@@ -211,8 +221,6 @@ export function DataPage({ member, onLogin, target }: Props) {
                 <div className="song-detail">
                   <div className="song-meta">
                     <span className="song-count">{song.people.length}명</span>
-                    {/* 연습이 잡혀 있을 때만 횟수를 보여줌 (없을 때는 따로 표시하지 않음) */}
-                    {song.upcoming > 0 && <span className="song-times">예정된 연습 {song.upcoming}회</span>}
                   </div>
                   <ul className="name-list">
                     {song.people.map((p) => (
@@ -232,6 +240,52 @@ export function DataPage({ member, onLogin, target }: Props) {
 
   const reload = () => setReloadKey((k) => k + 1)
 
+  // 시간표 칸 바꾸기 (열기 · 닫기 · 다른 시간표 열기)
+  // 지금 펼친 칸에 고친 게 있으면 사라지기 전에 한 번 물어봐요.
+  const switchBuilder = (next: Builder | null) => {
+    if (builderDirty && !window.confirm('고치던 시간표 내용이 사라져요. 닫을까요?')) return
+    setBuilderDirty(false)
+    setBuilder(next)
+  }
+
+  // 펼친 시간표 칸 (새로 등록은 버튼 아래, 보기 · 수정은 그 카드 아래에 그려요)
+  // 모바일은 같은 자리에서 그려도 전체 화면 팝업으로 떠요. (inline 이 false)
+  // key 로 시간표마다 따로 만들어서, 다른 시간표를 열면 처음부터 다시 채워요.
+  function renderBuilder(b: Builder) {
+    if (load.status !== 'ready') return null
+    return (
+      <TimetableBuilder
+        key={b.mode === 'edit' ? `edit-${b.timetable.id}` : 'new'}
+        songs={load.songs}
+        timetable={b.mode === 'edit' ? b.timetable : undefined}
+        // 이미 있는 시간표 수정 · 삭제는 관리자만. 다른 부원은 보기만 해요.
+        readOnly={b.mode === 'edit' && !isAdmin(member)}
+        onDirtyChange={setBuilderDirty}
+        inline={desktop}
+        // 닫기 버튼은 시간표 칸이 이미 확인을 받아서, 여기서는 바로 닫아요
+        onClose={() => {
+          setBuilderDirty(false)
+          setBuilder(null)
+        }}
+        onSaved={(saved, mode) => {
+          setBuilderDirty(false)
+          setBuilder(null)
+          reload()
+          setToast({
+            id: Date.now(),
+            message: `'${saved.name}' 시간표를 ${mode === 'created' ? '등록' : '수정'}했어요.`,
+          })
+        }}
+        onDeleted={(name) => {
+          setBuilderDirty(false)
+          setBuilder(null)
+          reload()
+          setToast({ id: Date.now(), message: `'${name}' 시간표를 삭제했어요.` })
+        }}
+      />
+    )
+  }
+
   // 방금 만들거나 저장한 공연은 펼쳐서 보여줌
   const openShow = (id: number) => setToggled((t) => ({ ...t, [`show-${id}`]: true }))
 
@@ -248,12 +302,9 @@ export function DataPage({ member, onLogin, target }: Props) {
       <section className="data-sec">
         <h2>
           곡 <span>{songs.length}곡</span>
-          <em className="leader-key">
-            <i /> 리더
-          </em>
         </h2>
 
-        {/* 맨 위: [곡 등록 | 공연 만들기] 반씩 한 줄. 누른 쪽 입력칸이 바로 아래에 펼쳐짐 */}
+        {/* 맨 위: [곡 등록 | 공연 등록] 반씩 한 줄. 누른 쪽 입력칸이 바로 아래에 펼쳐짐 */}
         <div className="song-tools">
           <button
             type="button"
@@ -269,10 +320,10 @@ export function DataPage({ member, onLogin, target }: Props) {
             className={`tt-open-btn${panel === 'show' ? ' is-active' : ''}`}
             aria-expanded={panel === 'show'}
             onClick={() => togglePanel('show')}
-            disabled={groups === null} // 공연 목록을 못 불러왔으면 만들 수도 없음
+            disabled={groups === null} // 공연 목록을 못 불러왔으면 등록할 수도 없음
           >
             {plusIcon}
-            공연 만들기
+            공연 등록
           </button>
         </div>
 
@@ -285,7 +336,7 @@ export function DataPage({ member, onLogin, target }: Props) {
             onCreated={(created) => {
               openShow(created.id)
               reload()
-              setToast({ id: Date.now(), message: `'${created.name}' 공연을 만들었어요.` })
+              setToast({ id: Date.now(), message: `'${created.name}' 공연을 등록했어요.` })
             }}
           />
         )}
@@ -351,67 +402,63 @@ export function DataPage({ member, onLogin, target }: Props) {
         <h2>
           시간표 <span>{timetables.length}개</span>
         </h2>
+
+        {/* 맨 위: [시간표 등록] (곡 등록 · 공연 등록처럼). 누르면 바로 아래에 펼쳐짐
+            시간표 등록은 로그인한 사람만 (연습이 한꺼번에 등록돼서). 로그인 전이면 로그인 화면으로 */}
+        <div className="tt-tools">
+          <button
+            type="button"
+            className={`tt-open-btn${builder?.mode === 'new' ? ' is-active' : ''}`}
+            aria-expanded={builder?.mode === 'new'}
+            onClick={() => {
+              if (!member) onLogin()
+              else switchBuilder(builder?.mode === 'new' ? null : { mode: 'new' })
+            }}
+            disabled={!!member && songs.length === 0}
+          >
+            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden>
+              <rect x="3.5" y="5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" strokeWidth="2" />
+              <path
+                d="M3.5 10h17M9 5v15M8 3v3M16 3v3"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            </svg>
+            {member ? '시간표 등록' : '로그인하고 시간표 등록'}
+          </button>
+          {builder?.mode === 'new' && renderBuilder(builder)}
+        </div>
+
+        {/* 시간표 카드: 누르면 그 카드 바로 아래에 시간표가 펼쳐짐 (곡 칩처럼, 한 번에 하나) */}
         {timetables.length > 0 && (
           <ul className="tt-list">
-            {timetables.map((t) => (
-              <li key={t.id}>
-                <button type="button" className="tt-card" onClick={() => setBuilder({ mode: 'edit', timetable: t })}>
-                  <span className="tt-card-top">
-                    <strong>{t.name}</strong>
-                    <em className={`tt-status ${t.status.cls}`}>{t.status.label}</em>
-                  </span>
-                  <span className="tt-card-period">
-                    {shortDate(t.starts_on)} – {shortDate(t.ends_on)} · {t.songCount}곡
-                  </span>
-                </button>
-              </li>
-            ))}
+            {timetables.map((t) => {
+              const open = builder?.mode === 'edit' && builder.timetable.id === t.id
+              return (
+                <li key={t.id}>
+                  <button
+                    type="button"
+                    className={`tt-card${open ? ' is-open' : ''}`}
+                    aria-expanded={open}
+                    onClick={() => switchBuilder(open ? null : { mode: 'edit', timetable: t })}
+                  >
+                    <span className="tt-card-top">
+                      <strong>{t.name}</strong>
+                      <em className={`tt-status ${t.status.cls}`}>{t.status.label}</em>
+                    </span>
+                    <span className="tt-card-period">
+                      {shortDate(t.starts_on)} – {shortDate(t.ends_on)} · {t.songCount}곡
+                    </span>
+                  </button>
+                  {open && renderBuilder(builder)}
+                </li>
+              )
+            })}
           </ul>
         )}
-
-        {/* 시간표 생성은 로그인한 사람만 (연습이 한꺼번에 등록돼서). 로그인 전이면 로그인 화면으로 */}
-        <button
-          type="button"
-          className="tt-open-btn"
-          onClick={() => (member ? setBuilder({ mode: 'new' }) : onLogin())}
-          disabled={!!member && songs.length === 0}
-        >
-          <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden>
-            <rect x="3.5" y="5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" strokeWidth="2" />
-            <path
-              d="M3.5 10h17M9 5v15M8 3v3M16 3v3"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </svg>
-          {member ? '시간표 생성' : '로그인하고 시간표 생성'}
-        </button>
       </section>
-
-      {builder && (
-        <TimetableBuilder
-          songs={load.songs}
-          timetable={builder.mode === 'edit' ? builder.timetable : undefined}
-          // 이미 있는 시간표 수정 · 삭제는 관리자만. 다른 부원은 보기만 해요.
-          readOnly={builder.mode === 'edit' && !isAdmin(member)}
-          onClose={() => setBuilder(null)}
-          onSaved={(saved, mode) => {
-            setBuilder(null)
-            setReloadKey((k) => k + 1)
-            setToast({
-              id: Date.now(),
-              message: `'${saved.name}' 시간표를 ${mode === 'created' ? '등록' : '수정'}했어요.`,
-            })
-          }}
-          onDeleted={(name) => {
-            setBuilder(null)
-            setReloadKey((k) => k + 1)
-            setToast({ id: Date.now(), message: `'${name}' 시간표를 삭제했어요.` })
-          }}
-        />
-      )}
 
       {editingShow && load.shows && (
         <ShowSheet

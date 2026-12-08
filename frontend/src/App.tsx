@@ -26,14 +26,14 @@ const TABS: { key: Tab; label: string; access?: 'admin' | 'preview' | 'desktop-a
   { key: 'schedule', label: '연습공간' },
   { key: 'mine', label: '타임픽' },
   { key: 'setlist', label: '리스트', access: 'preview' },
-  { key: 'songs', label: '곡' },
+  { key: 'songs', label: '곡·시간표' },
   { key: 'admin', label: '관리', access: 'admin' },
   { key: 'database', label: 'DB관리', access: 'desktop-admin' },
 ]
 
 // 부원에게도 데스크톱 화면을 공개한 탭. 나머지 탭은 부원이 데스크톱에서 봐도 좁은 화면이에요.
 // 다른 탭도 공개하려면 여기에 key 를 더하면 돼요.
-const DESKTOP_PUBLIC_TABS: Tab[] = ['schedule', 'mine']
+const DESKTOP_PUBLIC_TABS: Tab[] = ['schedule', 'mine', 'songs']
 
 export default function App() {
   const [selectedTab, setTab] = useState<Tab>('schedule')
@@ -120,7 +120,7 @@ export default function App() {
       {/* 연습 · 시간표는 로그인한 사람만 등록하고, 등록한 사람(과 관리자)만 고칠 수 있어요. */}
       {tab === 'schedule' && <SchedulePage member={member} desktop={desktopLayout} onLogin={() => setTab('account')}
         target={preview && databaseTarget?.kind === 'reservation' ? databaseTarget : undefined} />}
-      {tab === 'songs' && <DataPage member={member} onLogin={() => setTab('account')}
+      {tab === 'songs' && <DataPage member={member} desktop={desktopLayout} onLogin={() => setTab('account')}
         target={preview && databaseTarget?.kind !== 'reservation' ? databaseTarget : undefined} />}
       {tab === 'setlist' && <SetlistPage />}
       {tab === 'show-schedule' && <ShowSchedulePage member={member} onLogin={() => setTab('account')} />}
