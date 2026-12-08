@@ -212,22 +212,21 @@
 @media (min-width: 1024px) {
   /* 넓은 화면: 왼쪽 | 오른쪽 (1:1)
      - 나: 왼쪽 이 주 표 | 오른쪽 매주 표
-     - 여럿(곡 팀 · 기수 전체): 왼쪽 칸에만 표, 고른 칸의 사람들은 표 아래 (오른쪽은 비워 둬요)
-     줄은 [주 이동 · 매주 제목] [색 설명] [표] [고른 칸의 사람들] 네 줄이고,
-     표 줄은 화면에 남은 높이를 다 써요. 사람들 줄은 여럿 화면에서 칸을 골랐을 때만 생겨요 */
+     - 여럿(곡 팀 · 기수 전체): 왼쪽 표 | 오른쪽 고른 칸의 사람들
+     줄은 [주 이동 · 매주 제목] [색 설명] [표] 세 줄이고, 표 줄은 화면에 남은 높이를 다 써요 */
   .app > .tp-split {
     flex: 1 1 auto;
     min-height: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, 1fr);
     column-gap: 16px;
   }
 
-  /* 한쪽 칸: 바깥의 네 줄을 그대로 나눠 써요 (subgrid)
+  /* 한쪽 칸: 바깥의 세 줄을 그대로 나눠 써요 (subgrid)
      그래서 주 이동 줄과 매주 제목의 높이가 달라도 두 표의 위 끝이 같은 높이에서 시작해요 */
   .tp-pane {
-    grid-row: span 4;
+    grid-row: span 3;
     display: grid;
     grid-template-rows: subgrid;
     min-width: 0;
@@ -265,6 +264,104 @@
     gap: 16px;
   }
 
+  /* ── 여럿 화면 오른쪽 칸: 고른 칸의 사람들 (크게) ── */
+  /* 맨 위 줄: 고른 칸의 날짜 · 시각 (왼쪽 주 이동 줄과 같은 줄) */
+  .tp-people-head {
+    min-height: 36px;
+    margin-top: 12px; /* 주 이동 줄과 같은 여백 */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .tp-people-head strong {
+    font-size: 17px;
+  }
+
+  .tp-people-head span {
+    font-size: 13px;
+    color: var(--faint);
+  }
+
+  /* 박스 · 안내: 왼쪽의 색 설명 위 끝부터 표 아래 끝까지 (2~3번째 줄) */
+  .tp-people-pane > .tp-people,
+  .tp-people-pane > .tp-people-empty {
+    grid-row: 2 / span 2;
+    min-height: 0;
+    margin: 14px 0 0; /* 색 설명의 위 여백과 같게 */
+  }
+
+  /* 되는 사람 | 안 되는 사람 박스가 칸 높이를 다 써요 */
+  .tp-people.is-large {
+    gap: 12px;
+    /* 줄 높이를 칸 높이로 고정: 이름이 많아도 박스가 늘어나지 않고 안에서 스크롤돼요 */
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .tp-people.is-large .tp-people-box {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 14px 16px;
+    border-radius: 14px;
+  }
+
+  .tp-people.is-large .tp-people-box h3 {
+    margin-bottom: 12px;
+    font-size: 15px;
+  }
+
+  /* 이름을 하나씩 작은 알약으로. 많으면 박스 안에서 스크롤 */
+  .tp-names {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--gray) transparent;
+  }
+
+  .tp-names li {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--box) 18%, transparent);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .tp-names li small {
+    font-size: 11px;
+    color: var(--faint);
+  }
+
+  .tp-names-empty {
+    margin: 0;
+    font-size: 14px;
+    color: var(--faint);
+  }
+
+  /* 아직 칸을 안 골랐을 때: 점선 박스 안내 */
+  .tp-people-empty {
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 14px;
+    font-size: 14px;
+    color: var(--faint);
+    text-align: center;
+    word-break: keep-all;
+  }
 }
 
 /* 아주 좁은 화면(320px 등): 색 설명 간격 줄이기 */

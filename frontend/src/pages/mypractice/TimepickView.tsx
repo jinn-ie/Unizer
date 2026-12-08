@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { fetchGenTimepick, fetchMembers, fetchSongs, fetchTeamTimepick, HttpError } from '../../api'
 import type { Member, Reservation, Song, SongMember } from '../../types'
-import { addDays, isSameDay, toDateKey, WEEKDAYS } from '../../lib/date'
+import { addDays, formatMinutes, isSameDay, toDateKey, WEEKDAYS } from '../../lib/date'
 import { canViewGenTimepick } from '../../lib/permissions'
 import { CAL_DAY_MIN, CAL_SLOT_MIN, CAL_START_MIN, reservationToItem } from '../../lib/schedule'
 import { useScrollSync } from '../../lib/useScrollSync'
@@ -328,9 +328,11 @@ export function TimepickView({
 
   // 맨 아래: 여럿 화면에서 고른 칸의 사람들을 반으로 나눠서
   // 왼쪽 초록 박스 = 되는 사람, 오른쪽 빨간 박스 = 안 되는 사람 (몇 명인지 제목에)
+  // 넓은 화면은 이 목록 대신 오른쪽 칸에 크게 보여줘요 (아래 PeoplePanel)
+  const picked = isGroup && selected ? splitPeople(selected.col, selected.min) : null
   let people: ReactNode = null
-  if (isGroup && selected) {
-    const { free, busy } = splitPeople(selected.col, selected.min)
+  if (picked) {
+    const { free, busy } = picked
     people = (
       <div className="tp-people">
         <section className="tp-people-box is-free" aria-label="되는 사람">
@@ -443,7 +445,7 @@ export function TimepickView({
 
   // 넓은 화면: 왼쪽 | 오른쪽 (1:1)
   // - 나: 왼쪽 이 주 표 | 오른쪽 매주 표
-  // - 여럿(곡 팀 · 기수 전체): '이 주만' 자리인 왼쪽에만 표, 고른 칸의 사람들은 표 아래
+  // - 여럿(곡 팀 · 기수 전체): '이 주만' 자리인 왼쪽에만 표, 고른 칸의 사람들은 오른쪽에 크게
   // 두 표 모두 바로 칠할 수 있어서 [이 주만 | 매주] 스위치는 없어요.
   // 두 표는 높이가 같고(CSS 의 subgrid) 위아래 스크롤도 같이 움직여요(scrollSync).
   if (desktop && isGroup) {
@@ -459,8 +461,10 @@ export function TimepickView({
               {groupGrid}
               {overlay ?? groupOverlay}
             </div>
-            {people}
           </section>
+
+          {/* 오른쪽: 고른 칸의 되는 사람 · 안 되는 사람을 크게 */}
+          <PeoplePanel day={selected ? days[selected.col] : null} min={selected?.min ?? 0} picked={picked} />
         </main>
       </>
     )
@@ -559,5 +563,67 @@ export function TimepickView({
       {/* 나: 자동 저장 상태가 있을 때만 */}
       {saveLine && <p className="week-summary tp-summary">{saveLine}</p>}
     </>
+  )
+}
+
+interface PeoplePanelProps {
+  day: Date | null // 고른 칸의 날짜 (아직 안 골랐으면 null)
+  min: number // 고른 칸의 시작 시각 (0시부터 몇 분)
+  picked: { free: string[]; busy: { name: string; practice: boolean }[] } | null
+}
+
+// 넓은 화면 여럿 화면의 오른쪽 칸: 고른 칸에 되는 사람 | 안 되는 사람을 크게 보여줘요.
+// 맨 위 줄(시각)은 왼쪽의 주 이동 줄과, 박스는 왼쪽의 색 설명 ~ 표 아래 끝과 높이를 맞춰요. (CSS)
+function PeoplePanel({ day, min, picked }: PeoplePanelProps) {
+  return (
+    <section className="tp-pane tp-people-pane" aria-label="고른 칸의 사람들">
+      <div className="tp-people-head">
+        {day ? (
+          <strong>
+            {day.getMonth() + 1}/{day.getDate()} ({WEEKDAYS[day.getDay()]}) {formatMinutes(min)} –{' '}
+            {formatMinutes(min + CAL_SLOT_MIN)}
+          </strong>
+        ) : (
+          <span>표에서 칸을 눌러 보세요</span>
+        )}
+      </div>
+
+      {picked ? (
+        <div className="tp-people is-large">
+          <section className="tp-people-box is-free" aria-label="되는 사람">
+            <h3>되는 사람 {picked.free.length}명</h3>
+            {picked.free.length > 0 ? (
+              <ul className="tp-names">
+                {picked.free.map((name, i) => (
+                  <li key={i}>{name}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="tp-names-empty">없어요</p>
+            )}
+          </section>
+          <section className="tp-people-box is-busy" aria-label="안 되는 사람">
+            <h3>안 되는 사람 {picked.busy.length}명</h3>
+            {picked.busy.length > 0 ? (
+              <ul className="tp-names">
+                {picked.busy.map((p, i) => (
+                  <li key={i}>
+                    {p.name}
+                    {/* 유디 연습 때문에 안 되는 사람은 작게 표시 */}
+                    {p.practice && <small>연습</small>}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="tp-names-empty">없어요</p>
+            )}
+          </section>
+        </div>
+      ) : (
+        <div className="tp-people-empty">
+          칸을 누르면 그 시간에 되는 사람 · 안 되는 사람이 여기에 보여요
+        </div>
+      )}
+    </section>
   )
 }
