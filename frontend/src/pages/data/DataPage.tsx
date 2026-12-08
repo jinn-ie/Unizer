@@ -39,6 +39,21 @@ function timetableStatus(t: Timetable, today: string): { label: string; cls: str
   return { label: '진행 중', cls: 'is-now' }
 }
 
+// 한글로 시작하는 제목인지 (완성된 글자 가~힣, 자음 · 모음 ㄱ~ㅣ)
+const HANGUL_START = /^[가-힣ㄱ-ㆎ]/
+
+/**
+ * 곡 제목 정렬: 영어(한글이 아닌 제목) 먼저 → 한글 가나다순
+ * - 같은 무리 안에서는 대소문자를 가리지 않고, 숫자는 크기대로 (2 < 10)
+ * - 'ko' 정렬만 쓰면 한글이 영어보다 앞에 와서, 무리를 먼저 나눠요
+ */
+function compareTitle(a: string, b: string): number {
+  const ka = HANGUL_START.test(a.trim()) ? 1 : 0
+  const kb = HANGUL_START.test(b.trim()) ? 1 : 0
+  if (ka !== kb) return ka - kb
+  return a.localeCompare(b, ka ? 'ko' : 'en', { sensitivity: 'base', numeric: true })
+}
+
 // 공연 토글 하나 (또는 맨 아래 "미분류")
 interface SongGroup {
   key: string // "show-3" / "none"
@@ -108,10 +123,12 @@ export function DataPage({ member, onLogin, target }: Props) {
   }, [reloadKey])
 
   // 곡별 참여자 (리더가 맨 앞)
+  // 곡은 영어 → 한글 가나다순으로 정렬해 둬요. 아래 공연 토글 · 미분류도 이 순서를 그대로 따라가요.
   const songs = useMemo(() => {
     if (load.status !== 'ready') return []
     const memberById = new Map(load.members.map((m) => [m.id, m]))
-    return load.songs.map((song) => {
+    const sorted = [...load.songs].sort((a, b) => compareTitle(a.title, b.title))
+    return sorted.map((song) => {
       const rows = load.songMembers
         .filter((sm) => sm.song_id === song.id)
         .sort((a, b) => Number(b.leader) - Number(a.leader))
@@ -126,7 +143,7 @@ export function DataPage({ member, onLogin, target }: Props) {
   }, [load])
 
   // 공연 토글 목록: 최근에 만든 공연이 위, 어느 공연에도 없는 곡은 맨 아래 "미분류"
-  // 토글 안의 곡 순서는 곡 목록 순서 그대로
+  // 토글 안의 곡 순서는 영어 → 한글 가나다순 (compareTitle)
   const groups = useMemo(() => {
     if (load.status !== 'ready' || load.shows === null) return null
     const shows = [...load.shows].sort((a, b) => b.id - a.id) // 번호가 클수록 최근에 만든 공연
