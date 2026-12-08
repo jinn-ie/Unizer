@@ -26,7 +26,7 @@ const TABS: { key: Tab; label: string; access?: 'admin' | 'preview' | 'desktop-a
   { key: 'schedule', label: '연습공간' },
   { key: 'mine', label: '타임픽' },
   { key: 'setlist', label: '리스트', access: 'preview' },
-  { key: 'songs', label: '곡' },
+  { key: 'songs', label: '곡·시간표' },
   { key: 'admin', label: '관리', access: 'admin' },
   { key: 'database', label: 'DB관리', access: 'desktop-admin' },
 ]

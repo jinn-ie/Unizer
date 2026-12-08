@@ -8,7 +8,7 @@ import './DatabasePage.css'
 type ManageTab = 'schedule' | 'songs' | 'show-schedule'
 const sections: { key: DatabaseCategory; label: string; tab?: ManageTab; tabLabel?: string }[] = [
   { key: 'members', label: '부원' },
-  { key: 'songs', label: '곡', tab: 'songs', tabLabel: '곡 탭 열기' },
+  { key: 'songs', label: '곡', tab: 'songs', tabLabel: '곡·시간표 탭 열기' },
   { key: 'shows', label: '공연', tab: 'songs', tabLabel: '공연 목록 열기' },
   { key: 'events', label: '일정', tab: 'show-schedule', tabLabel: 'UCDC 일정 열기' },
   { key: 'attendance', label: '출석', tab: 'show-schedule', tabLabel: '일정에서 출석 열기' },
