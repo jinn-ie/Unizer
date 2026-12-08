@@ -17,9 +17,10 @@
 }
 
 @media (min-width: 1024px) {
+  /* 넓은 화면: 왼쪽 곡 | 오른쪽 시간표 (1:1) */
   .desktop-preview .songs-page {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-content: start;
     gap: 28px;
   }
