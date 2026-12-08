@@ -81,7 +81,7 @@ interface Press {
 interface Props {
   songs: Song[]
   timetable?: Timetable // 있으면 수정 모드 (저장된 블록이 채워진 채로 시작)
-  // true 면 보기만 (끌기 · 입력 · 저장 · 삭제 없음). 시간표 수정 · 삭제는 관리자만 할 수 있어서
+  // true 면 보기만 (끌기 · 입력 · 저장 · 삭제 없음). 시간표 수정 · 삭제는 회장단 · 관리자만 할 수 있어서
   readOnly?: boolean
   onClose: () => void
   onSaved: (saved: Timetable, mode: 'created' | 'updated') => void
@@ -812,7 +812,7 @@ export function TimetableBuilder({
       ) : readOnly ? (
         // 보기 전용: 저장 · 삭제 대신 안내 + 닫기
         <div className="tb-foot">
-          <p className="tb-readonly">시간표 수정 · 삭제는 관리자만 할 수 있어요.</p>
+          <p className="tb-readonly">시간표 수정 · 삭제는 회장단과 관리자만 할 수 있어요.</p>
           <button type="button" className="tb-cancel" onClick={close}>
             닫기
           </button>

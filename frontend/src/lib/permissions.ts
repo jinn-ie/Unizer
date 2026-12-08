@@ -18,6 +18,11 @@ export function canManageSongs(member: Member | null): boolean {
   return !!member?.can_view_gen_timepick
 }
 
+/** 이미 있는 시간표를 수정 · 삭제할 수 있나요? (관리자 + 회장단. 새로 등록은 로그인만 하면 돼요) */
+export function canManageTimetables(member: Member | null): boolean {
+  return !!member?.can_view_gen_timepick
+}
+
 /**
  * 이 연습 · 메모를 수정 · 삭제할 수 있나요?
  * - 등록한 본인이면 가능

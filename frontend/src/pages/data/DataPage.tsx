@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import { fetchMembers, fetchShows, fetchSongMembers, fetchSongs, fetchTimetables } from '../../api'
 import type { DatabaseTarget, Member, Show, Song, SongMember, Timetable } from '../../types'
 import { parseDateKey, toDateKey } from '../../lib/date'
-import { canManageSongs, isAdmin } from '../../lib/permissions'
+import { canManageSongs, canManageTimetables } from '../../lib/permissions'
 import { Toast } from '../../components/Toast'
 import { ShowCreate } from './ShowCreate'
 import { ShowSheet } from './ShowSheet'
@@ -262,8 +262,8 @@ export function DataPage({ member, onLogin, target, desktop }: Props) {
         key={b.mode === 'edit' ? `edit-${b.timetable.id}` : 'new'}
         songs={load.songs}
         timetable={b.mode === 'edit' ? b.timetable : undefined}
-        // 이미 있는 시간표 수정 · 삭제는 관리자만. 다른 부원은 보기만 해요.
-        readOnly={b.mode === 'edit' && !isAdmin(member)}
+        // 이미 있는 시간표 수정 · 삭제는 회장단 · 관리자만. 다른 부원은 보기만 해요.
+        readOnly={b.mode === 'edit' && !canManageTimetables(member)}
         onDirtyChange={setBuilderDirty}
         inline={desktop}
         // 닫기 버튼은 시간표 칸이 이미 확인을 받아서, 여기서는 바로 닫아요
