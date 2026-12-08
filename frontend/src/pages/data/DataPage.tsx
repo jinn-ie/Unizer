@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { fetchMembers, fetchReservations, fetchShows, fetchSongMembers, fetchSongs, fetchTimetables } from '../../api'
-import type { DatabaseTarget, Member, Reservation, Show, Song, SongMember, Timetable } from '../../types'
-import { parseDateKey, parseLocal, toDateKey } from '../../lib/date'
+import { fetchMembers, fetchShows, fetchSongMembers, fetchSongs, fetchTimetables } from '../../api'
+import type { DatabaseTarget, Member, Show, Song, SongMember, Timetable } from '../../types'
+import { parseDateKey, toDateKey } from '../../lib/date'
 import { isAdmin } from '../../lib/permissions'
 import { Toast } from '../../components/Toast'
 import { ShowCreate } from './ShowCreate'
@@ -18,10 +18,9 @@ type LoadState =
       members: Member[]
       songs: Song[]
       songMembers: SongMember[]
-      reservations: Reservation[]
       timetables: Timetable[]
       shows: Show[] | null // null = 공연 목록을 못 불러옴 → 공연 구분 없이 곡만 보여줌
-      loadedAt: number // 불러온 시각 (이후에 끝나는 연습 = 예정된 연습)
+      loadedAt: number // 불러온 시각 (시간표가 지났는지 · 진행 중인지 판단하는 기준)
     }
 
 // 시간표 창: 새로 만들기 / 저장된 시간표 고치기
@@ -47,7 +46,7 @@ interface SongGroup {
   show: Show | null // 미분류면 null
 }
 
-// 곡 탭: [곡 등록 | 공연 만들기] 버튼 + 공연별 토글 안에 곡 칩(누르면 인원·예정 연습·멤버) / 시간표 목록 · 생성
+// 곡 탭: [곡 등록 | 공연 만들기] 버튼 + 공연별 토글 안에 곡 칩(누르면 인원·멤버) / 시간표 목록 · 생성
 // (부원 목록은 곡 멤버 이름을 보여주는 데 써요)
 interface Props {
   member: Member | null // 로그인한 부원 (로그인 전이면 null)
@@ -84,19 +83,16 @@ export function DataPage({ member, onLogin, target }: Props) {
       fetchMembers(controller.signal),
       fetchSongs(controller.signal),
       fetchSongMembers(controller.signal),
-      // 예정 연습 수는 부가 정보라, 실패해도 빈 목록으로 두고 곡 목록은 그대로 보여줌
-      fetchReservations(controller.signal).catch(() => [] as Reservation[]),
       fetchTimetables(controller.signal).catch(() => [] as Timetable[]),
       // 공연도 부가 정보: 실패하면 null 로 두고 예전처럼 곡만 보여줌
       fetchShows(controller.signal).catch(() => null),
     ])
-      .then(([members, songs, songMembers, reservations, timetables, shows]) =>
+      .then(([members, songs, songMembers, timetables, shows]) =>
         setLoad({
           status: 'ready',
           members,
           songs,
           songMembers,
-          reservations,
           timetables,
           shows,
           loadedAt: Date.now(),
@@ -111,15 +107,10 @@ export function DataPage({ member, onLogin, target }: Props) {
     return () => controller.abort()
   }, [reloadKey])
 
-  // 곡별 참여자 (리더가 맨 앞) + 아직 끝나지 않은 연습 수
+  // 곡별 참여자 (리더가 맨 앞)
   const songs = useMemo(() => {
     if (load.status !== 'ready') return []
     const memberById = new Map(load.members.map((m) => [m.id, m]))
-    const upcoming = new Map<number, number>()
-    for (const r of load.reservations) {
-      if (r.song_id === null || parseLocal(r.end_at).getTime() <= load.loadedAt) continue
-      upcoming.set(r.song_id, (upcoming.get(r.song_id) ?? 0) + 1)
-    }
     return load.songs.map((song) => {
       const rows = load.songMembers
         .filter((sm) => sm.song_id === song.id)
@@ -130,7 +121,6 @@ export function DataPage({ member, onLogin, target }: Props) {
           const m = memberById.get(sm.member_id)
           return m ? [{ ...m, leader: sm.leader }] : []
         }),
-        upcoming: upcoming.get(song.id) ?? 0,
       }
     })
   }, [load])
@@ -189,7 +179,7 @@ export function DataPage({ member, onLogin, target }: Props) {
     )
   }
 
-  // 곡 칩 목록 (누르면 바로 아래에 인원 · 예정 연습 · 멤버)
+  // 곡 칩 목록 (누르면 바로 아래에 인원 · 멤버)
   function renderChips(groupKey: string, list: typeof songs) {
     return (
       <div className="song-chips">
@@ -211,8 +201,6 @@ export function DataPage({ member, onLogin, target }: Props) {
                 <div className="song-detail">
                   <div className="song-meta">
                     <span className="song-count">{song.people.length}명</span>
-                    {/* 연습이 잡혀 있을 때만 횟수를 보여줌 (없을 때는 따로 표시하지 않음) */}
-                    {song.upcoming > 0 && <span className="song-times">예정된 연습 {song.upcoming}회</span>}
                   </div>
                   <ul className="name-list">
                     {song.people.map((p) => (
