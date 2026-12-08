@@ -23,7 +23,7 @@ type LoadState =
       loadedAt: number // 불러온 시각 (시간표가 지났는지 · 진행 중인지 판단하는 기준)
     }
 
-// 펼친 시간표 칸: 새로 만들기('시간표 생성' 버튼 아래) / 저장된 시간표 보기 · 고치기(그 카드 아래)
+// 펼친 시간표 칸: 새로 등록('시간표 등록' 버튼 아래) / 저장된 시간표 보기 · 고치기(그 카드 아래)
 type Builder = { mode: 'new' } | { mode: 'edit'; timetable: Timetable }
 
 /** "2026-11-24" → "11/24" */
@@ -61,7 +61,8 @@ interface SongGroup {
   show: Show | null // 미분류면 null
 }
 
-// 곡 탭: [곡 등록 | 공연 만들기] 버튼 + 공연별 토글 안에 곡 칩(누르면 인원·멤버) / 시간표 목록 · 생성
+// 곡 탭: [곡 등록 | 공연 등록] 버튼 + 공연별 토글 안에 곡 칩(누르면 인원·멤버) / [시간표 등록] + 시간표 목록
+// (버튼 이름은 모두 '등록'으로 맞춰요. 연습 등록 · "연습 N건 등록하기"와 같은 말)
 // (부원 목록은 곡 멤버 이름을 보여주는 데 써요)
 interface Props {
   member: Member | null // 로그인한 부원 (로그인 전이면 null)
@@ -247,7 +248,7 @@ export function DataPage({ member, onLogin, target, desktop }: Props) {
     setBuilder(next)
   }
 
-  // 펼친 시간표 칸 (새로 만들기는 버튼 아래, 보기 · 수정은 그 카드 아래에 그려요)
+  // 펼친 시간표 칸 (새로 등록은 버튼 아래, 보기 · 수정은 그 카드 아래에 그려요)
   // 모바일은 같은 자리에서 그려도 전체 화면 팝업으로 떠요. (inline 이 false)
   // key 로 시간표마다 따로 만들어서, 다른 시간표를 열면 처음부터 다시 채워요.
   function renderBuilder(b: Builder) {
@@ -303,7 +304,7 @@ export function DataPage({ member, onLogin, target, desktop }: Props) {
           곡 <span>{songs.length}곡</span>
         </h2>
 
-        {/* 맨 위: [곡 등록 | 공연 만들기] 반씩 한 줄. 누른 쪽 입력칸이 바로 아래에 펼쳐짐 */}
+        {/* 맨 위: [곡 등록 | 공연 등록] 반씩 한 줄. 누른 쪽 입력칸이 바로 아래에 펼쳐짐 */}
         <div className="song-tools">
           <button
             type="button"
@@ -319,10 +320,10 @@ export function DataPage({ member, onLogin, target, desktop }: Props) {
             className={`tt-open-btn${panel === 'show' ? ' is-active' : ''}`}
             aria-expanded={panel === 'show'}
             onClick={() => togglePanel('show')}
-            disabled={groups === null} // 공연 목록을 못 불러왔으면 만들 수도 없음
+            disabled={groups === null} // 공연 목록을 못 불러왔으면 등록할 수도 없음
           >
             {plusIcon}
-            공연 만들기
+            공연 등록
           </button>
         </div>
 
@@ -335,7 +336,7 @@ export function DataPage({ member, onLogin, target, desktop }: Props) {
             onCreated={(created) => {
               openShow(created.id)
               reload()
-              setToast({ id: Date.now(), message: `'${created.name}' 공연을 만들었어요.` })
+              setToast({ id: Date.now(), message: `'${created.name}' 공연을 등록했어요.` })
             }}
           />
         )}
@@ -402,8 +403,8 @@ export function DataPage({ member, onLogin, target, desktop }: Props) {
           시간표 <span>{timetables.length}개</span>
         </h2>
 
-        {/* 맨 위: [시간표 생성] (곡 등록 · 공연 만들기처럼). 누르면 바로 아래에 펼쳐짐
-            시간표 생성은 로그인한 사람만 (연습이 한꺼번에 등록돼서). 로그인 전이면 로그인 화면으로 */}
+        {/* 맨 위: [시간표 등록] (곡 등록 · 공연 등록처럼). 누르면 바로 아래에 펼쳐짐
+            시간표 등록은 로그인한 사람만 (연습이 한꺼번에 등록돼서). 로그인 전이면 로그인 화면으로 */}
         <div className="tt-tools">
           <button
             type="button"
@@ -425,7 +426,7 @@ export function DataPage({ member, onLogin, target, desktop }: Props) {
                 strokeLinecap="round"
               />
             </svg>
-            {member ? '시간표 생성' : '로그인하고 시간표 생성'}
+            {member ? '시간표 등록' : '로그인하고 시간표 등록'}
           </button>
           {builder?.mode === 'new' && renderBuilder(builder)}
         </div>

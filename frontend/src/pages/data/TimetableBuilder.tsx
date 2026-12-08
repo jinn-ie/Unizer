@@ -198,10 +198,10 @@ function findTarget(
   return { weekday: COLUMNS[col], start, end: start + d.len }
 }
 
-// 시간표 생성 / 보기 / 수정: 이름 · 기간 + 주간 표. 곡 칩을 꾹 눌러 표에 끌어다 놓으면 2시간 · 동방으로 들어감
+// 시간표 등록 / 보기 / 수정: 이름 · 기간 + 주간 표. 곡 칩을 꾹 눌러 표에 끌어다 놓으면 2시간 · 동방으로 들어감
 // 이미 놓인 곡과 시간이 겹치면 칸을 세로로 반 나누고, 새 곡은 바깥거울로 (한 시간대엔 최대 2곡)
 // - 모바일: 전체 화면 팝업
-// - 데스크톱(inline): 곡 탭의 '시간표 생성' 버튼 아래(새로 만들기) 또는 시간표 카드 아래(보기 · 수정)에 펼쳐져요
+// - 데스크톱(inline): 곡 탭의 '시간표 등록' 버튼 아래(새로 등록) 또는 시간표 카드 아래(보기 · 수정)에 펼쳐져요
 export function TimetableBuilder({
   songs,
   timetable,
@@ -443,7 +443,7 @@ export function TimetableBuilder({
 
   // ── 닫기 · 저장 · 삭제 ──
   const dirty = snapshot(name, period, blocks) !== init.snap
-  const leaveMessage = editing ? '고친 내용이 사라져요. 닫을까요?' : '만들던 시간표가 사라져요. 닫을까요?'
+  const leaveMessage = editing ? '고친 내용이 사라져요. 닫을까요?' : '등록하던 시간표가 사라져요. 닫을까요?'
 
   const close = () => {
     if (dirty && !window.confirm(leaveMessage)) return
@@ -541,7 +541,7 @@ export function TimetableBuilder({
   for (let m = GRID_START; m < GRID_END; m += 60) hourMarks.push(m)
   const toY = (min: number) => ((min - GRID_START) / SLOT) * ROW_PX
 
-  const title = readOnly ? '시간표 보기' : editing ? '시간표 수정' : '시간표 생성'
+  const title = readOnly ? '시간표 보기' : editing ? '시간표 수정' : '시간표 등록'
 
   const content = (
     <section ref={rootRef} className={`tb${inline ? ' is-inline' : ''}`} aria-label={title}>

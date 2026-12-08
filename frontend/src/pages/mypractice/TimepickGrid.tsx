@@ -9,7 +9,7 @@ import '../schedule/WeekCalendar.css'
 import './TimepickGrid.css'
 
 const ROW_PX = 24 // 30분 한 칸 높이 ('연습 공간' 캘린더와 같아요)
-const LONG_PRESS_MS = 300 // 이만큼 꾹 누르면 끌어서 칠하기 시작 ('시간표 만들기'와 비슷하게)
+const LONG_PRESS_MS = 300 // 이만큼 꾹 누르면 끌어서 칠하기 시작 ('시간표 등록'과 비슷하게)
 const TOLERANCE_PX = 8 // 누르는 동안 이보다 많이 움직이면 스크롤하려는 것
 const EDGE_PX = 40 // 칠하는 중 손가락이 표 위 · 아래 끝에서 이만큼 안으로 들어오면 자동 스크롤
 const MAX_SCROLL_STEP = 14 // 자동 스크롤 한 프레임에 최대 몇 px (끝에 가까울수록 빠르게)

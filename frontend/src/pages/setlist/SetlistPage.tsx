@@ -384,7 +384,7 @@ export function SetlistPage() {
       </nav>
       <section hidden={mode !== 'regular'} aria-label="정규 공연 리스트">
       {state.shows.length === 0 ? (
-        <p>곡 탭에서 공연을 만든 뒤 리스트를 짤 수 있어요.</p>
+        <p>곡 탭에서 공연을 등록한 뒤 리스트를 짤 수 있어요.</p>
       ) : (
         <label className="setlist-select">
           공연
