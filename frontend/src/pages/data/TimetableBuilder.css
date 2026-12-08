@@ -214,17 +214,19 @@ body.tb-dragging * {
   border-color: rgba(255, 255, 255, 0.35);
 }
 
+/* 표에 놓은 개수 (작은 청록 동그라미) */
 .tb-chip b {
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 4px;
   display: grid;
   place-items: center;
   border-radius: 999px;
   background: var(--teal);
   color: var(--black);
-  font-size: 11px;
+  font-size: 9.5px;
   font-weight: 800;
+  line-height: 1;
 }
 
 .tb-chip.is-lifted {
