@@ -42,6 +42,19 @@ class MemberRead(BaseModel):
     is_executive: bool              # 회장단 여부 (members.is_executive 칸)
     can_view_gen_timepick: bool     # 기수 전체 타임픽을 볼 수 있는지 (관리자 + 회장단). 모델의 @property 에서 읽어옴
 
+class MembersIn(BaseModel):
+    """부원 등록: 한 기수에 여러 명을 한 번에 (이름은 화면에서 띄어쓰기 · 쉼표 · 줄바꿈으로 나눠서 보내요)"""
+    model_config = ConfigDict(str_strip_whitespace=True)   # 이름 앞뒤 빈칸은 지워서 받아요
+
+    gen: int = Field(ge=1, le=999)
+    names: list[str] = Field(min_length=1)                  # 이름 하나하나의 길이는 라우터에서 확인
+
+class MemberUsage(BaseModel):
+    """부원을 지우면 같이 빠지는 것들의 개수 (삭제 확인 문구에 써요)"""
+    songs: int          # 멤버로 들어간 곡
+    practices: int      # 함께하는 부원으로 들어간 개인 보충
+    attendance: int     # 공연 일정 출석 기록
+
 class SongRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
