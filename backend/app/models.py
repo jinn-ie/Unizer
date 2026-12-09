@@ -26,8 +26,7 @@ class Space(enum.StrEnum):
 # 서버 DB와 로컬 DB의 부원 ID가 다를 수 있어 기수와 이름으로 구분해요.
 # 관리자가 늘어나면 members 테이블에 칸을 만드는 게 좋아요.
 ADMINS = {(42, "이서진"), (42, "이종훈")}
-# 회장단 (기수, 이름). 타임픽에서 자기 기수 전체를 보고, 곡 · 시간표를 수정 · 삭제할 수 있어요. (관리자와 함께)
-EXECUTIVES = {(42, "김희정"), (42, "이종훈"), (42, "윤지희")}
+# 회장단은 members 테이블의 is_executive 칸에 저장해요. (부원 탭에서 회장단 · 관리자가 지정 · 해제)
 
 class Member(Base):
     __tablename__ = "members"
@@ -38,6 +37,9 @@ class Member(Base):
     name: Mapped[str] = mapped_column(String(30))
     # 로그인 비밀번호 해시예요. None이면 비밀번호 없이 기수 + 이름으로 로그인해요.
     password_hash: Mapped[str | None] = mapped_column(String(96), default=None)
+    # 회장단인가요? 타임픽에서 자기 기수 전체를 보고, 곡 · 시간표 · 부원을 관리할 수 있어요. (관리자와 함께)
+    # 부원 탭에서 맨 앞에 청록색으로 보여줘요.
+    is_executive: Mapped[bool] = mapped_column(default=False)
 
     @property
     def is_admin(self) -> bool:
@@ -46,7 +48,7 @@ class Member(Base):
     @property
     def can_view_gen_timepick(self) -> bool:
         """타임픽에서 기수 전체를 볼 수 있나요? (관리자 + 회장단)"""
-        return self.is_admin or (self.gen, self.name) in EXECUTIVES
+        return self.is_admin or self.is_executive
 
 class Song(Base):
     __tablename__ = "songs"

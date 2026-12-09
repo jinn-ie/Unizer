@@ -39,6 +39,7 @@ class MemberRead(BaseModel):
     gen: int
     name: str
     is_admin: bool                  # 관리자 여부. 모델의 @property 에서 읽어옴
+    is_executive: bool              # 회장단 여부 (members.is_executive 칸)
     can_view_gen_timepick: bool     # 기수 전체 타임픽을 볼 수 있는지 (관리자 + 회장단). 모델의 @property 에서 읽어옴
 
 class SongRead(BaseModel):
