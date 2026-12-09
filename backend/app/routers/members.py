@@ -7,18 +7,18 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import ADMINS, Member, Note, Reservation, ReservationMember, ShowAttendance, SongMember
 from app.routers.auth import SessionCookie, logged_in_member
-from app.schemas import MemberRead, MembersIn, MemberUsage
+from app.schemas import ExecutiveIn, MemberRead, MembersIn, MemberUsage
 from app.services.activity import log, member_label
 
-# 부원 목록 · 등록 · 삭제 (이름 수정은 없어요. 고칠 일은 DB 관리 화면에서)
-# 보기는 누구나, 등록 · 삭제는 회장단 · 관리자만
+# 부원 목록 · 등록 · 삭제 + 회장단 지정 · 해제 (이름 수정은 없어요. 고칠 일은 DB 관리 화면에서)
+# 보기는 누구나, 등록 · 삭제 · 회장단 지정은 회장단 · 관리자만
 router = APIRouter(prefix="/api/members", tags=["부원"])
 
 NAME_MAX = 30   # members.name 칸 길이 (models.py 의 String(30))
 
 
 def require_manager(db: Session, token: str | None) -> Member:
-    """부원 등록 · 삭제는 회장단과 관리자만 (로그인 안 했으면 401, 권한이 없으면 403)"""
+    """부원 등록 · 삭제 · 회장단 지정은 회장단과 관리자만 (로그인 안 했으면 401, 권한이 없으면 403)"""
     member = logged_in_member(db, token)
     if not member.can_view_gen_timepick:
         raise HTTPException(403, "부원 관리는 회장단과 관리자만 할 수 있어요.")
@@ -120,3 +120,23 @@ def delete_member(member_id: int, db: Annotated[Session, Depends(get_db)], token
         f"{member_label(member)} · 곡 {usage.songs}개 · 개인 보충 {usage.practices}건 · 출석 {usage.attendance}건",
     )
     db.commit()
+
+
+@router.put("/{member_id}/executive", response_model=MemberRead)        # → PUT /api/members/{id}/executive
+def set_executive(
+    member_id: int, data: ExecutiveIn, db: Annotated[Session, Depends(get_db)], token: SessionCookie = None
+):
+    """회장단 지정 (is_executive=true) · 해제 (false)"""
+    actor = require_manager(db, token)
+    member = get_or_404(db, member_id)
+
+    # 자기 자신을 해제하면 바로 권한을 잃어서 되돌릴 수 없으니 막아요 (다른 회장단 · 관리자가 해 줘야 해요)
+    if member.id == actor.id and not data.is_executive:
+        raise HTTPException(409, "자기 자신은 회장단에서 해제할 수 없어요.")
+
+    if member.is_executive != data.is_executive:         # 이미 그 상태면 기록 없이 그대로
+        member.is_executive = data.is_executive
+        log(db, actor, "부원", "회장단 지정" if data.is_executive else "회장단 해제", member_label(member))
+        db.commit()
+        db.refresh(member)
+    return member

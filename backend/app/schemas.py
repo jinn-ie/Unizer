@@ -49,6 +49,10 @@ class MembersIn(BaseModel):
     gen: int = Field(ge=1, le=999)
     names: list[str] = Field(min_length=1)                  # 이름 하나하나의 길이는 라우터에서 확인
 
+class ExecutiveIn(BaseModel):
+    """회장단 지정 · 해제: true 면 지정, false 면 해제"""
+    is_executive: bool
+
 class MemberUsage(BaseModel):
     """부원을 지우면 같이 빠지는 것들의 개수 (삭제 확인 문구에 써요)"""
     songs: int          # 멤버로 들어간 곡
