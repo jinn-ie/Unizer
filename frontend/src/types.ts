@@ -40,6 +40,8 @@ export interface Member {
   is_admin?: boolean
   // 기수 전체 타임픽을 볼 수 있나요? (관리자 + 회장단)
   can_view_gen_timepick?: boolean
+  // 회장단인가요? (부원 탭에서 맨 앞에 청록색으로 보여줘요)
+  is_executive?: boolean
 }
 
 export interface Song {

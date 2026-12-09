@@ -1,0 +1,87 @@
+/* ── 부원 탭: 기수 카드 + 이름 칩 ──
+   불러오는 중 · 실패 화면(.data-state)과 제목(.data-sec h2)은 곡 탭(DataPage.css)과 같이 써요 */
+
+/* 기수 카드: 세로로 쌓고, 카드 하나가 가로를 꽉 채워요 */
+.gen-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gen-card {
+  width: 100%;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+}
+
+/* 카드 윗줄: [42기 N명] */
+.gen-card-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.gen-card-head strong {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.gen-card-head span {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--teal);
+}
+
+/* 이름 칩: 줄이 넘치면 다음 줄로 */
+.gen-chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* 칩 하나 */
+.gen-chip {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+/* 회장단: 곡 상세의 리더 칩과 같은 청록 배경 (글자는 흰색, 맨 앞에 와요)
+   테두리는 투명하게만 둬서 다른 칩과 크기가 같아요 */
+.gen-chip.is-executive {
+  background: rgba(62, 193, 168, 0.28);
+  border-color: transparent;
+}
+
+.members-empty {
+  margin: 0 2px;
+  font-size: 13px;
+  color: var(--faint);
+}
+
+@media (min-width: 1024px) {
+  /* 넓은 화면: 카드 안 여백과 칩을 조금 키워요 (카드는 그대로 가로 꽉) */
+  .desktop-preview .gen-card {
+    padding: 16px 18px;
+  }
+
+  .desktop-preview .gen-chips {
+    gap: 8px;
+  }
+
+  .desktop-preview .gen-chip {
+    padding: 7px 14px;
+    font-size: 14px;
+  }
+}
