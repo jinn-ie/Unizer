@@ -55,6 +55,13 @@ export interface MembersInput {
   names: string[]
 }
 
+// 부원을 지우면 같이 빠지는 것들의 개수 (백엔드 schemas.py 의 MemberUsage)
+export interface MemberUsage {
+  songs: number // 멤버로 들어간 곡
+  practices: number // 함께하는 부원으로 들어간 개인 보충
+  attendance: number // 공연 일정 출석 기록
+}
+
 // 곡 ↔ 부원 연결 한 줄
 export interface SongMember {
   song_id: number
