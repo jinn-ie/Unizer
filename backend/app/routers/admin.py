@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import ADMINS, EXECUTIVES, ActivityLog, Member, Show, Song
+from app.models import ADMINS, ActivityLog, Member, Show, Song
 from app.routers.auth import SessionCookie, require_admin
 from app.schemas import ActivityRead
 from app.services.activity import change_summary, log
@@ -103,8 +103,8 @@ def edit_database_member(
     new_identity = (data.gen, data.name)
     if old_identity == new_identity:
         return
-    if {old_identity, new_identity} & (ADMINS | EXECUTIVES):
-        raise HTTPException(409, "관리자·회장단 계정의 기수와 이름은 권한 목록과 함께 변경해야 해요.")
+    if {old_identity, new_identity} & ADMINS:
+        raise HTTPException(409, "관리자 계정의 기수와 이름은 권한 목록과 함께 변경해야 해요.")
     log(db, actor, "부원", "수정", change_summary(f"{old_identity[0]}기 {old_identity[1]}", f"{data.gen}기 {data.name}"))
     member.gen, member.name = new_identity
     try:

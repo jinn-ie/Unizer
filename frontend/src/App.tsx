@@ -9,6 +9,7 @@ import { DataPage } from './pages/data/DataPage'
 import { SetlistPage } from './pages/setlist/SetlistPage'
 import { ShowSchedulePage } from './pages/showSchedule/ShowSchedulePage'
 import { MyPracticePage } from './pages/mypractice/MyPracticePage'
+import { MembersPage } from './pages/members/MembersPage'
 import { AdminPage } from './pages/admin/AdminPage'
 import { DatabasePage } from './pages/admin/DatabasePage'
 import { isAdmin } from './lib/permissions'
@@ -16,7 +17,7 @@ import { useDesktopLayout } from './lib/useDesktopLayout'
 
 // account: 상단 사람 버튼 (로그인 전에는 로그인 화면, 로그인 후에는 마이페이지)
 // admin: 관리자에게만 보이는 '관리' 탭 (활동 기록)
-type Tab = 'schedule' | 'songs' | 'mine' | 'account' | 'admin' | 'setlist' | 'show-schedule' | 'database'
+type Tab = 'schedule' | 'songs' | 'members' | 'mine' | 'account' | 'admin' | 'setlist' | 'show-schedule' | 'database'
 
 // '의견 보내기' 탭은 잠시 숨겨 뒀어요. (화면 pages/feedback/ 과 백엔드 API 는 그대로 있어요)
 // 다시 보이게 하려면: Tab 에 'feedback' 추가 → 아래 목록에 { key: 'feedback', label: '의견 보내기' }
@@ -27,13 +28,14 @@ const TABS: { key: Tab; label: string; access?: 'admin' | 'preview' | 'desktop-a
   { key: 'mine', label: '타임픽' },
   { key: 'setlist', label: '리스트', access: 'preview' },
   { key: 'songs', label: '곡·시간표' },
+  { key: 'members', label: '부원' },
   { key: 'admin', label: '관리', access: 'admin' },
   { key: 'database', label: 'DB관리', access: 'desktop-admin' },
 ]
 
 // 부원에게도 데스크톱 화면을 공개한 탭. 나머지 탭은 부원이 데스크톱에서 봐도 좁은 화면이에요.
 // 다른 탭도 공개하려면 여기에 key 를 더하면 돼요.
-const DESKTOP_PUBLIC_TABS: Tab[] = ['schedule', 'mine', 'songs']
+const DESKTOP_PUBLIC_TABS: Tab[] = ['schedule', 'mine', 'songs', 'members']
 
 export default function App() {
   const [selectedTab, setTab] = useState<Tab>('schedule')
@@ -123,6 +125,7 @@ export default function App() {
         target={preview && databaseTarget?.kind === 'reservation' ? databaseTarget : undefined} />}
       {tab === 'songs' && <DataPage member={member} desktop={desktopLayout}
         target={preview && databaseTarget?.kind !== 'reservation' ? databaseTarget : undefined} />}
+      {tab === 'members' && <MembersPage member={member} />}
       {tab === 'setlist' && <SetlistPage />}
       {tab === 'show-schedule' && <ShowSchedulePage member={member} onLogin={() => setTab('account')} />}
       {/* 다른 부원으로 로그인하면 처음부터 다시 불러오게 key 로 구분 */}

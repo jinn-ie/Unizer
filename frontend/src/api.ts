@@ -6,6 +6,8 @@ import type {
   ImportSong,
   LoginInput,
   Member,
+  MembersInput,
+  MemberUsage,
   Note,
   NoteInput,
   PasswordChangeInput,
@@ -60,6 +62,26 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
 
 export function fetchReservations(signal?: AbortSignal) {
   return getJson<Reservation[]>('/api/reservations', signal)
+}
+
+// 부원 등록: 한 기수에 여러 명을 한 번에 (회장단 · 관리자만)
+export function createMembers(input: MembersInput) {
+  return sendJson<Member[]>('/api/members', 'POST', input)
+}
+
+// 부원을 지우면 같이 빠지는 곡 · 개인 보충 · 출석 개수 (삭제 확인 문구용)
+export function fetchMemberUsage(id: number) {
+  return getJson<MemberUsage>(`/api/members/${id}/usage`)
+}
+
+// 부원 삭제: 곡 멤버 · 개인 보충 · 출석 기록에서도 빠져요 (회장단 · 관리자만)
+export function deleteMember(id: number) {
+  return sendJson<void>(`/api/members/${id}`, 'DELETE')
+}
+
+// 회장단 지정(true) · 해제(false) (회장단 · 관리자만. 자기 자신은 해제할 수 없어요)
+export function setMemberExecutive(id: number, isExecutive: boolean) {
+  return sendJson<Member>(`/api/members/${id}/executive`, 'PUT', { is_executive: isExecutive })
 }
 
 export function fetchMembers(signal?: AbortSignal) {

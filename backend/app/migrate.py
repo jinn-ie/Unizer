@@ -154,6 +154,20 @@ def add_show_attendance_reason(conn) -> bool:
     return True
 
 
+def add_member_is_executive(conn) -> bool:
+    """2026-12-09 members.is_executive 추가 (회장단을 코드 목록 대신 DB 에 저장)"""
+    if has_column(conn, "members", "is_executive"):
+        return False                       # 이미 있음 → 건너뜀
+    # 1. 칸 추가: 이미 있던 부원은 전부 회장단 아님 → DEFAULT 0 (False)
+    conn.execute(text("ALTER TABLE members ADD COLUMN is_executive BOOLEAN NOT NULL DEFAULT 0"))
+    # 2. 예전에 models.py 의 EXECUTIVES 목록에 적혀 있던 회장단을 그대로 옮겨요
+    conn.execute(text("""
+        UPDATE members SET is_executive = 1
+        WHERE gen = 42 AND name IN ('김희정', '이종훈', '윤지희')
+    """))
+    return True
+
+
 STEPS = [
     # add_reservation_memo,
     move_passwords_to_members,
@@ -163,6 +177,7 @@ STEPS = [
     fill_reservation_created_by_with_leader,
     allow_unlinked_club_events,
     add_show_attendance_reason,
+    add_member_is_executive,
 ]
 
 

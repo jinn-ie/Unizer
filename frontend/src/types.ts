@@ -40,11 +40,26 @@ export interface Member {
   is_admin?: boolean
   // 기수 전체 타임픽을 볼 수 있나요? (관리자 + 회장단)
   can_view_gen_timepick?: boolean
+  // 회장단인가요? (부원 탭에서 맨 앞에 청록색으로 보여줘요)
+  is_executive?: boolean
 }
 
 export interface Song {
   id: number
   title: string
+}
+
+// 부원 등록: 한 기수에 여러 명 (백엔드 schemas.py 의 MembersIn)
+export interface MembersInput {
+  gen: number
+  names: string[]
+}
+
+// 부원을 지우면 같이 빠지는 것들의 개수 (백엔드 schemas.py 의 MemberUsage)
+export interface MemberUsage {
+  songs: number // 멤버로 들어간 곡
+  practices: number // 함께하는 부원으로 들어간 개인 보충
+  attendance: number // 공연 일정 출석 기록
 }
 
 // 곡 ↔ 부원 연결 한 줄
