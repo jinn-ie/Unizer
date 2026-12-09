@@ -49,6 +49,12 @@ export interface Song {
   title: string
 }
 
+// 부원 등록: 한 기수에 여러 명 (백엔드 schemas.py 의 MembersIn)
+export interface MembersInput {
+  gen: number
+  names: string[]
+}
+
 // 곡 ↔ 부원 연결 한 줄
 export interface SongMember {
   song_id: number

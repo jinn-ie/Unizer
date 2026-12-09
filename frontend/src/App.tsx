@@ -125,7 +125,7 @@ export default function App() {
         target={preview && databaseTarget?.kind === 'reservation' ? databaseTarget : undefined} />}
       {tab === 'songs' && <DataPage member={member} desktop={desktopLayout}
         target={preview && databaseTarget?.kind !== 'reservation' ? databaseTarget : undefined} />}
-      {tab === 'members' && <MembersPage />}
+      {tab === 'members' && <MembersPage member={member} />}
       {tab === 'setlist' && <SetlistPage />}
       {tab === 'show-schedule' && <ShowSchedulePage member={member} onLogin={() => setTab('account')} />}
       {/* 다른 부원으로 로그인하면 처음부터 다시 불러오게 key 로 구분 */}

@@ -6,6 +6,7 @@ import type {
   ImportSong,
   LoginInput,
   Member,
+  MembersInput,
   Note,
   NoteInput,
   PasswordChangeInput,
@@ -60,6 +61,11 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
 
 export function fetchReservations(signal?: AbortSignal) {
   return getJson<Reservation[]>('/api/reservations', signal)
+}
+
+// 부원 등록: 한 기수에 여러 명을 한 번에 (회장단 · 관리자만)
+export function createMembers(input: MembersInput) {
+  return sendJson<Member[]>('/api/members', 'POST', input)
 }
 
 export function fetchMembers(signal?: AbortSignal) {

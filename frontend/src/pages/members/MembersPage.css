@@ -64,6 +64,53 @@
   border-color: transparent;
 }
 
+/* 이미 있는 이름 (등록 칸 미리보기): 빨강 */
+.gen-chip.is-taken {
+  background: rgba(229, 83, 75, 0.2);
+  border-color: rgba(229, 83, 75, 0.6);
+}
+
+/* ── 부원 등록 ── */
+.member-open-btn {
+  margin-top: 0;
+  margin-bottom: 12px;
+}
+
+/* 기수 입력: [ 43 ] 기 */
+.member-gen {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.member-gen input {
+  width: 72px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--white);
+  font: inherit;
+  font-size: 16px; /* 16px 미만이면 아이폰이 입력할 때 화면을 확대함 */
+  outline: none;
+}
+
+.member-gen input:focus {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.member-names {
+  min-height: 84px;
+}
+
+.member-preview {
+  margin-top: 10px;
+}
+
 .members-empty {
   margin: 0 2px;
   font-size: 13px;

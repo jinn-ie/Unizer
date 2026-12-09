@@ -1,21 +1,32 @@
 import { useEffect, useMemo, useState } from 'react'
 import { fetchMembers } from '../../api'
 import type { Member } from '../../types'
-import '../data/DataPage.css' // 불러오는 중 · 실패 화면(.data-state), 제목(.data-sec h2)
+import { canManageMembers } from '../../lib/permissions'
+import { Toast } from '../../components/Toast'
+import { MemberCreate } from './MemberCreate'
+import '../data/DataPage.css' // 불러오는 중 · 실패 화면(.data-state), 제목(.data-sec h2), 점선 버튼(.tt-open-btn)
 import './MembersPage.css'
 
 // 부원 탭: 기수마다 가로로 꽉 찬 카드 하나, 카드 안에 부원 이름 칩
 // 기수는 오름차순(41기 → 42기 …). 같은 기수 안에서는 회장단이 맨 앞(청록 칩), 그다음 가나다순이에요.
 // (모바일 · 데스크톱 같은 모양)
+// 회장단 · 관리자: 맨 위 [부원 등록] 버튼
 
 type LoadState =
   | { status: 'loading' }
   | { status: 'error' }
   | { status: 'ready'; members: Member[] }
 
-export function MembersPage() {
+interface Props {
+  member: Member | null // 로그인한 부원 (회장단 · 관리자인지 보려고)
+}
+
+export function MembersPage({ member }: Props) {
   const [load, setLoad] = useState<LoadState>({ status: 'loading' })
   const [reloadKey, setReloadKey] = useState(0)
+  const [createOpen, setCreateOpen] = useState(false) // 부원 등록 칸을 펼쳤는지
+  const [toast, setToast] = useState<{ id: number; message: string } | null>(null)
+  const canManage = canManageMembers(member)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -75,12 +86,42 @@ export function MembersPage() {
     )
   }
 
+  const reload = () => setReloadKey((k) => k + 1)
+  const latestGen = gens.length > 0 ? gens[gens.length - 1].gen : null // 등록 칸에 미리 채울 기수
+
   return (
     <main className="data members-page">
       <section className="data-sec">
         <h2>
           부원 <span>{load.members.length}명</span>
         </h2>
+
+        {/* 맨 위 [부원 등록]: 누르면 바로 아래에 등록 칸이 펼쳐져요 (회장단 · 관리자만) */}
+        {canManage && (
+          <>
+            <button
+              type="button"
+              className={`tt-open-btn member-open-btn${createOpen ? ' is-active' : ''}`}
+              aria-expanded={createOpen}
+              onClick={() => setCreateOpen((o) => !o)}
+            >
+              <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden>
+                <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+              </svg>
+              부원 등록
+            </button>
+            <MemberCreate
+              open={createOpen}
+              defaultGen={latestGen}
+              members={load.members}
+              onClose={() => setCreateOpen(false)}
+              onCreated={(gen, count) => {
+                reload()
+                setToast({ id: Date.now(), message: `${gen}기 ${count}명을 등록했어요.` })
+              }}
+            />
+          </>
+        )}
 
         {gens.length === 0 ? (
           <p className="members-empty">등록된 부원이 없어요</p>
@@ -104,6 +145,8 @@ export function MembersPage() {
           </div>
         )}
       </section>
+
+      {toast && <Toast key={toast.id} kind="success" message={toast.message} onDone={() => setToast(null)} />}
     </main>
   )
 }
