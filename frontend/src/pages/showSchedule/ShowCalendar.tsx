@@ -1,5 +1,7 @@
 import { addDays, startOfWeek, toDateKey, WEEKDAYS } from '../../lib/date'
 import type { ShowEvent } from '../../types'
+import { Chevron } from '../schedule/WeekNav'
+import '../schedule/SchedulePage.css' // 달 이동 줄 모양 (.week-nav)
 import { eventsOnDay } from './showDates'
 
 export function ShowCalendar({ events, selected, today, onSelect }: {
@@ -16,14 +18,23 @@ export function ShowCalendar({ events, selected, today, onSelect }: {
 
   return (
     <section className="show-calendar" aria-label="UCDC 월간 일정">
-      <div className="show-calendar-heading">
-        <h3 aria-live="polite">{year}년 {month + 1}월</h3>
-        <nav aria-label="UCDC 일정 월 이동">
-          <button type="button" aria-label="이전 달" onClick={() => onSelect(new Date(year, month - 1, 1))}>‹</button>
-          <button type="button" onClick={() => onSelect(today)}>오늘</button>
-          <button type="button" aria-label="다음 달" onClick={() => onSelect(new Date(year, month + 1, 1))}>›</button>
-        </nav>
-      </div>
+      {/* 달 이동 줄: '연습공간'의 주 이동 줄과 같은 모양 (SchedulePage.css 의 .week-nav) */}
+      <nav className="week-nav show-calendar-nav" aria-label="UCDC 일정 월 이동">
+        <button type="button" className="icon-btn" aria-label="이전 달"
+          onClick={() => onSelect(new Date(year, month - 1, 1))}>
+          <Chevron dir="left" />
+        </button>
+        <div className="week-label" aria-live="polite">
+          <span className="week-year">{year}</span>
+          <strong>{month + 1}월</strong>
+        </div>
+        <button type="button" className="icon-btn" aria-label="다음 달"
+          onClick={() => onSelect(new Date(year, month + 1, 1))}>
+          <Chevron dir="right" />
+        </button>
+        <button type="button" className="today-btn" disabled={activeKey === todayKey}
+          onClick={() => onSelect(today)}>오늘</button>
+      </nav>
       <div className="show-calendar-grid">
         {WEEKDAYS.map((day) => <span key={day} className="show-calendar-weekday">{day}</span>)}
         {Array.from({ length: cellCount }, (_, index) => {

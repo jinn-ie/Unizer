@@ -67,7 +67,7 @@ export function Attendance({ eventId, member, members }: { eventId: number; memb
   }
 
   if (!records) return message ? (
-    <p role="alert">{message} <button type="button" onClick={() => {
+    <p role="alert">{message} <button type="button" className="retry-btn" onClick={() => {
       setMessage('')
       setAttempt((count) => count + 1)
     }}>다시 시도</button></p>
@@ -172,7 +172,7 @@ export function Attendance({ eventId, member, members }: { eventId: number; memb
           )
         })}
       </div>
-      <button type="button" disabled={busy || !Object.keys(changes).length} onClick={save}>출석 저장</button>
+      <button type="button" className="ss-btn-primary" disabled={busy || !Object.keys(changes).length} onClick={save}>출석 저장</button>
       {message && <p role="status">{message}</p>}
     </div>
   )

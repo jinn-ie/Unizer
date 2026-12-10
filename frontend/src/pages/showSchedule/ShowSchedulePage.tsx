@@ -44,7 +44,7 @@ function Schedule({ member, members, onLogin }: {
   return (
     <>
       {error && (
-        <p role="alert">일정을 불러오지 못했어요. <button type="button" onClick={() => {
+        <p role="alert">일정을 불러오지 못했어요. <button type="button" className="retry-btn" onClick={() => {
           setError(false)
           setAttempt((count) => count + 1)
         }}>다시 시도</button></p>
@@ -56,7 +56,7 @@ function Schedule({ member, members, onLogin }: {
           <section className="show-schedule-day" aria-label="선택한 날짜의 일정">
             <div className="show-schedule-day-heading">
               <h3>{formatDayTitle(selected)}</h3>
-              {manager && <button type="button" onClick={() => setEditor('new')}>일정 추가</button>}
+              {manager && <button type="button" className="ss-btn-primary" onClick={() => setEditor('new')}>일정 추가</button>}
             </div>
             {manager && editor && (
               <EventEditor key={editor === 'new' ? 'new' : editor.id} day={selected}
@@ -71,12 +71,12 @@ function Schedule({ member, members, onLogin }: {
                   }
                 }} />
             )}
-            {visibleEvents.length === 0 && <p>이 날짜에는 등록된 일정이 없어요.</p>}
+            {visibleEvents.length === 0 && <p className="show-schedule-empty">이 날짜에는 등록된 일정이 없어요.</p>}
             {visibleEvents.map((event) => (
               <article className="show-schedule-card" key={event.id}>
                 <h3>{event.title || event.kind}</h3>
-                <p>{event.starts_at.slice(0, 16).replace('T', ' ')}{event.ends_at && ` ~ ${event.ends_at.slice(0, 16).replace('T', ' ')}`}</p>
-                {event.memo && <p>{event.memo}</p>}
+                <p className="show-schedule-time">{event.starts_at.slice(0, 16).replace('T', ' ')}{event.ends_at && ` ~ ${event.ends_at.slice(0, 16).replace('T', ' ')}`}</p>
+                {event.memo && <p className="show-schedule-memo">{event.memo}</p>}
                 {manager && <button type="button" onClick={() => setEditor(event)}>일정 수정</button>}
                 <button type="button" aria-expanded={activeId === event.id} onClick={() => {
                   if (member) setActiveId(activeId === event.id ? undefined : event.id)
@@ -112,9 +112,8 @@ export function ShowSchedulePage({ member, onLogin }: { member: Member | null; o
   }, [attempt])
   return (
     <main className="data show-schedule">
-      <h2>UCDC 일정</h2>
       {!members && !error && <p role="status">일정 정보를 불러오는 중이에요.</p>}
-      {error && <p role="alert">일정 정보를 불러오지 못했어요. <button type="button" onClick={() => {
+      {error && <p role="alert">일정 정보를 불러오지 못했어요. <button type="button" className="retry-btn" onClick={() => {
         setError(false)
         setAttempt((count) => count + 1)
       }}>다시 시도</button></p>}
