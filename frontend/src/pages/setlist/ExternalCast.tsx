@@ -121,9 +121,10 @@ export function ExternalCast({ members, songs, onApply }: {
                     }} />
                   {song.title}
                 </label>
-                {everyone
-                  ? <small className="setlist-everyone">전원 참여</small>
-                  : <small>불참 {missing}/{song.memberIds.length}명</small>}
+                {/* 참석 가능한 출연자 / 전체 출연자 (전원 참여 곡은 청록 글씨) */}
+                <small className={everyone ? 'setlist-everyone' : undefined}>
+                  {song.memberIds.length - missing}/{song.memberIds.length}명
+                </small>
                 <select aria-label={`${song.title} 불참 허용 인원`} value={allowedMissing[song.id] ?? 0}
                   onChange={(event) => setAllowedMissing({ ...allowedMissing, [song.id]: Number(event.target.value) })}>
                   {Array.from({ length: Math.max(1, song.memberIds.length) }, (_, count) => (
