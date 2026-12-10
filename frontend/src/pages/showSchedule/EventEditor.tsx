@@ -74,10 +74,10 @@ export function EventEditor({ event, day, onSaved, onClose }: {
             <input value={form.memo} maxLength={300} onChange={(e) => setForm({ ...form, memo: e.target.value })} />
           </label>
         </div>
-        <button type="submit">일정 저장</button>
+        <button type="submit" className="ss-btn-primary">일정 저장</button>
         <button type="button" onClick={onClose}>닫기</button>
       </fieldset>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert" className="form-error">{error}</p>}
     </form>
   )
 }

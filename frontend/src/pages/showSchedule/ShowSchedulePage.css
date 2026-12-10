@@ -1,119 +1,448 @@
+/* ── UCDC 일정 탭 ─────────────────────────
+   글자 크기 · 버튼 모양은 '연습공간' · '타임픽' 탭과 맞춰요.
+   제목 17~18px / 본문 14px / 보조 글씨 12.5px / 작은 글씨 11px
+   달 이동 줄은 SchedulePage.css 의 .week-nav · .icon-btn · .today-btn 을 같이 써요. */
+
+.show-schedule {
+  font-size: 14px;
+}
+
+.show-schedule p {
+  margin: 8px 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  word-break: keep-all; /* 한글을 단어 단위로 줄바꿈 */
+}
+
+/* ── 기본 버튼 · 입력칸 ──
+   :where() 로 감싸면 우선순위가 0 이 돼서, .icon-btn · .today-btn 처럼
+   클래스를 붙인 버튼은 아래 기본 모양에 덮이지 않고 자기 모양을 그대로 써요. */
+:where(.show-schedule) button {
+  height: 32px;
+  margin: 6px 6px 0 0;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+:where(.show-schedule) button:active {
+  background: #222225;
+}
+
+:where(.show-schedule) button:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+
+/* 저장 · 추가처럼 주된 버튼: 흰 알약 ('오늘' 버튼과 같은 모양) */
+.show-schedule .ss-btn-primary {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--black);
+}
+
+.show-schedule .ss-btn-primary:disabled {
+  background: var(--surface-2);
+  color: var(--faint);
+}
+
+.show-schedule .retry-btn {
+  margin-left: 6px;
+}
+
+.show-schedule input,
+.show-schedule select {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px; /* 16px 미만이면 아이폰이 입력할 때 화면을 확대함 */
+  outline: none;
+}
+
+.show-schedule input:focus,
+.show-schedule select:focus {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+/* 체크박스는 위 입력칸 모양을 빼고 청록색으로 */
+.show-schedule input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--teal);
+}
+
 .show-schedule label {
   display: grid;
   gap: 6px;
   width: fit-content;
   max-width: 100%;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
 }
 
-.show-schedule input,
-.show-schedule select,
-.show-schedule button {
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  padding: 8px 12px;
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
+/* ── 배치: 모바일은 달력 → 그날 일정 → 출석 순서로 위아래 ── */
+.show-schedule-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
 }
 
-.show-schedule button {
-  margin: 6px 8px 6px 0;
+/* 넓은 화면: '연습공간'처럼 왼쪽 달력 60% | 오른쪽 그날 일정 40% */
+@media (min-width: 1024px) {
+  .desktop-preview .show-schedule-layout {
+    grid-template-columns: minmax(0, 6fr) minmax(320px, 4fr);
+    gap: 16px;
+  }
 }
 
-.show-schedule button:disabled {
-  opacity: 0.45;
-}
-
-.show-schedule-card,
-.show-schedule-form {
-  margin-top: 12px;
-  padding: 16px;
+/* ── 월간 달력 ── */
+.show-calendar {
+  min-width: 0;
+  padding: 0 0 8px;
+  border-radius: 16px;
   background: var(--surface);
-  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* 달 이동 줄: 달력 상자 안 맨 위 */
+.show-calendar .show-calendar-nav {
+  margin: 0;
+  padding: 8px 8px 4px;
+}
+
+.show-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.show-calendar-weekday {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line-strong);
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--faint);
+}
+
+.show-schedule .show-calendar-day {
+  min-width: 0;
+  height: auto;
+  min-height: 64px;
+  margin: 0;
+  padding: 4px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  border-radius: 10px;
+  background: none;
+  text-align: left;
+}
+
+.show-schedule .show-calendar-day[aria-pressed="true"] {
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+
+/* 날짜 숫자: 주간 캘린더의 날짜 동그라미와 같은 크기 */
+.show-calendar-number {
+  align-self: center;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.show-calendar-day.is-outside .show-calendar-number {
+  color: var(--faint);
+}
+
+/* 오늘: 흰 동그라미 (주간 캘린더와 같게) */
+.show-calendar-day[aria-current="date"] .show-calendar-number {
+  background: var(--white);
+  color: var(--black);
+}
+
+.show-calendar-event,
+.show-calendar-more {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.show-calendar-event {
+  padding: 1px 3px;
+  border-left: 2px solid var(--teal);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--teal) 14%, transparent);
+  color: var(--text);
+}
+
+/* 여러 날에 걸친 일정은 노랑 */
+.show-calendar-event.is-period {
+  border-left-color: var(--yellow);
+  background: color-mix(in srgb, var(--yellow) 14%, transparent);
+}
+
+.show-calendar-more {
+  padding-left: 3px;
+  color: var(--muted);
+}
+
+@media (min-width: 1024px) {
+  .desktop-preview .show-schedule .show-calendar-day {
+    min-height: 96px;
+    padding: 6px;
+  }
+
+  .desktop-preview .show-calendar-event,
+  .desktop-preview .show-calendar-more {
+    font-size: 12px;
+  }
+
+  .desktop-preview .show-schedule .show-calendar-day:hover {
+    background: var(--surface-2);
+  }
+
+  .desktop-preview .show-calendar .show-calendar-nav {
+    justify-content: center;
+  }
+
+  .desktop-preview .show-calendar .week-label {
+    flex: 0 1 200px;
+  }
+
+  .desktop-preview .show-calendar .icon-btn:hover {
+    background: var(--surface-2);
+  }
+}
+
+/* ── 고른 날짜의 일정 (연습공간의 날짜 보드와 같은 모양) ── */
+.show-schedule-day,
+.show-schedule-attendance-panel {
+  min-width: 0;
+  padding: 14px var(--pad) 16px;
+  border-radius: 16px;
+  background: var(--surface-2);
+}
+
+.show-schedule-day-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.show-schedule-day-heading h3,
+.show-schedule-attendance-panel > h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.show-schedule-day-heading .ss-btn-primary {
+  margin: 0;
+}
+
+/* 일정이 없을 때 (날짜 보드의 빈 안내와 같게) */
+.show-schedule .show-schedule-empty {
+  margin: 0;
+  padding: 24px 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--faint);
+}
+
+/* 일정 카드 1개 */
+.show-schedule-card {
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface);
 }
 
 .show-schedule-card h3 {
   margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+}
+
+.show-schedule .show-schedule-time {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.show-schedule .show-schedule-memo {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+/* ── 일정 추가 · 수정 칸 (연습 추가 박스와 같은 모양) ── */
+.show-schedule-form {
+  margin-bottom: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.show-schedule-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.show-schedule-form legend {
+  padding: 0;
+  margin-bottom: 10px;
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .show-schedule-fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
+  margin-bottom: 6px;
+}
+
+.show-schedule-fields > label,
+.show-schedule-fields input {
+  width: 100%;
+  min-width: 0;
 }
 
 .show-schedule-date-time {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-column: 1 / -1;
   gap: 8px;
-}
-
-.show-schedule-date-time input {
-  width: 100%;
-  min-width: 0;
 }
 
 .show-schedule-date-time label {
   width: 100%;
 }
 
+/* ── 출석 ── */
 .show-schedule-attendance-panel {
   grid-column: 1 / -1;
-  min-width: 0;
-  padding: 16px;
-  border: 1px solid var(--line-strong);
+}
+
+.show-schedule-attendance-panel > h3 {
+  margin-bottom: 10px;
+}
+
+.show-schedule-attendance h4 {
+  margin: 16px 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.attendance-roster {
+  padding: 10px 12px;
   border-radius: 12px;
   background: var(--surface);
 }
 
-.show-schedule-attendance-panel h3 {
-  margin-top: 0;
-}
-
 .attendance-roster summary {
   cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.attendance-roster[open] summary {
   margin-bottom: 10px;
 }
 
 .attendance-generation {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
+  grid-template-columns: 40px minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   margin: 8px 0;
 }
 
+/* 기수 이름 (예: 23기) */
+.attendance-generation strong,
+.attendance-checklist-heading strong {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--teal);
+}
+
 .attendance-generation-people {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   overflow-x: auto;
-  padding: 4px 0;
+  padding: 2px 0;
+  scrollbar-width: none;
 }
 
-.show-schedule .attendance-chip,
-.show-schedule .attendance-chip label {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
-}
-
-.show-schedule .attendance-chip {
-  flex-shrink: 0;
-  padding: 4px 8px;
-  background: var(--surface-2);
-  border: 1px solid var(--line-strong);
-  border-radius: 7px;
-}
-
-.show-schedule .attendance-chip select {
-  padding: 3px;
+.attendance-generation-people::-webkit-scrollbar {
+  display: none;
 }
 
 .attendance-generation-people button {
   flex-shrink: 0;
+}
+
+.show-schedule .attendance-generation-people button {
+  margin: 0;
+}
+
+/* 이름 칩: 개인 보충의 '함께하는 사람' 알약과 같은 모양 */
+.show-schedule .attendance-chip,
+.show-schedule .attendance-chip label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.show-schedule .attendance-chip {
+  flex-shrink: 0;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.show-schedule .attendance-chip select {
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--surface-2);
 }
 
 .attendance-checklist-columns {
@@ -122,7 +451,7 @@
   grid-auto-columns: minmax(210px, max-content);
   justify-content: start;
   align-items: start;
-  gap: 18px;
+  gap: 16px;
   overflow-x: auto;
 }
 
@@ -140,112 +469,7 @@
 }
 
 .show-schedule .attendance-checklist-heading button {
+  height: 28px;
   margin: 0;
-  padding: 4px 8px;
-}
-
-.show-schedule-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 32%);
-  align-items: start;
-  gap: 16px;
-  margin-top: 16px;
-}
-
-.show-calendar,
-.show-schedule-day {
-  min-width: 0;
-  padding: 16px;
-  border: 1px solid var(--line-strong);
-  border-radius: 12px;
-  background: var(--surface);
-}
-
-.show-calendar-heading,
-.show-schedule-day-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.show-calendar-heading h3,
-.show-schedule-day-heading h3 {
-  margin: 0;
-}
-
-.show-calendar-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 1px;
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  overflow: hidden;
-  background: var(--line-strong);
-}
-
-.show-calendar-weekday {
-  padding: 8px;
-  background: var(--surface-2);
-  text-align: center;
-  color: var(--muted);
-}
-
-.show-schedule .show-calendar-day {
-  min-width: 0;
-  min-height: 92px;
-  margin: 0;
-  padding: 6px;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 3px;
-  text-align: left;
-  border: 1px solid transparent;
-  border-radius: 0;
-  background: var(--surface);
-}
-
-.show-schedule .show-calendar-day:hover {
-  background: var(--surface-2);
-}
-
-.show-schedule .show-calendar-day[aria-pressed="true"] {
-  border-color: var(--teal);
-}
-
-.show-calendar-day.is-outside .show-calendar-number {
-  color: var(--faint);
-}
-
-.show-calendar-day[aria-current="date"] .show-calendar-number {
-  color: var(--teal);
-}
-
-.show-calendar-event,
-.show-calendar-more {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-}
-
-.show-calendar-event {
-  padding: 3px 4px;
-  border-left: 2px solid var(--teal);
-  background: var(--surface-2);
-}
-
-.show-calendar-event.is-period {
-  border-left-color: var(--yellow);
-}
-
-.show-calendar-more {
-  color: var(--muted);
-}
-
-.show-schedule-day .show-schedule-card {
-  background: var(--surface-2);
+  padding: 0 10px;
 }

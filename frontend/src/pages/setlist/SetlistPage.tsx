@@ -26,7 +26,9 @@ function SetlistDraft({ songs, members, external = false }: {
   const workerRef = useRef<Worker | null>(null)
   useEffect(() => () => workerRef.current?.terminate(), [])
 
-  const hasMissingCast = songs.some((song) => song.memberIds.length === 0)
+  // 정규 공연은 출연자 명단이 없는 곡이 있으면 순서를 못 짜요.
+  // 외부 공연은 참석 가능한 출연자만 남긴 명단이라 0명인 곡도 있을 수 있어서 막지 않아요.
+  const hasMissingCast = !external && songs.some((song) => song.memberIds.length === 0)
   const songById = new Map(songs.map((song) => [song.id, song]))
   const positions = songs.map((_, index) => index + 1)
   const usedPositions = new Set(Object.values(fixedPositions))
@@ -179,7 +181,7 @@ function SetlistDraft({ songs, members, external = false }: {
               {songs.map((song) => (
                 <li key={song.id}>
                   <span>{song.title}</span>
-                  <small>{song.memberIds.length ? `${song.memberIds.length}명` : '출연자 미등록'}</small>
+                  <small>{song.memberIds.length || external ? `${song.memberIds.length}명` : '출연자 미등록'}</small>
                   <select
                     aria-label={`${song.title} 순서 지정`}
                     value={fixedPositions[song.id] ?? ''}
@@ -260,7 +262,6 @@ function SetlistDraft({ songs, members, external = false }: {
                   onClick={() => { setSelected(index); setEdited(null) }}
                 >
                   추천 {index + 1}
-                  <small>{starts.map((start, part) => `${part + 1}부 ${songById.get(order.songIds[start - 1])?.title} → ${songById.get(order.songIds[ends[part] - 1])?.title}`).join(' / ')}</small>
                   <small>연곡 {transitions.filter((issue) => issue.kind === '연곡').length} · 퐁당 {transitions.filter((issue) => issue.kind === '퐁당').length}</small>
                 </button>
                 )
@@ -377,7 +378,6 @@ export function SetlistPage() {
 
   return (
     <main className="data setlist-page">
-      <h2>리스트 짜기</h2>
       <nav className="setlist-mode" aria-label="공연 유형">
         <button className="setlist-action" type="button" aria-pressed={mode === 'regular'} onClick={() => setMode('regular')}>정규 공연</button>
         <button className="setlist-action" type="button" aria-pressed={mode === 'external'} onClick={() => setMode('external')}>외부 공연</button>

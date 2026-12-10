@@ -29,7 +29,8 @@ export function WeekNav({ weekStart, isThisWeek, onShift, onToday }: Props) {
   )
 }
 
-function Chevron({ dir }: { dir: 'left' | 'right' }) {
+// '일정' 탭의 달 이동 줄도 같은 화살표를 써요
+export function Chevron({ dir }: { dir: 'left' | 'right' }) {
   return (
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden>
       <path
