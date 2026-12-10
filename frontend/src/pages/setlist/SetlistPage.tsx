@@ -260,7 +260,6 @@ function SetlistDraft({ songs, members, external = false }: {
                   onClick={() => { setSelected(index); setEdited(null) }}
                 >
                   추천 {index + 1}
-                  <small>{starts.map((start, part) => `${part + 1}부 ${songById.get(order.songIds[start - 1])?.title} → ${songById.get(order.songIds[ends[part] - 1])?.title}`).join(' / ')}</small>
                   <small>연곡 {transitions.filter((issue) => issue.kind === '연곡').length} · 퐁당 {transitions.filter((issue) => issue.kind === '퐁당').length}</small>
                 </button>
                 )
