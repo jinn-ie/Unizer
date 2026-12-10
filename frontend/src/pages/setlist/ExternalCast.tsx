@@ -15,14 +15,27 @@ export function ExternalCast({ members, songs, onApply }: {
   const [allowedMissing, setAllowedMissing] = useState<Record<number, number>>({})
   const [picked, setPicked] = useState<number[]>([])
   const [query, setQuery] = useState('')
-  // 처음에는 활동기(올해 연도 - 1984기)만 펼쳐 둬요. 예: 2026년 → 42기
-  const [openGens, setOpenGens] = useState<number[]>(() => [new Date().getFullYear() - 1984])
+  // 활동기 = 올해 연도 - 1984기, 준비기 = 올해 연도 - 1983기 (예: 2026년 → 42기, 43기)
+  // 올해 연도는 화면을 처음 열 때 한 번만 정해요 (그릴 때마다 날짜를 다시 읽지 않게)
+  const [year] = useState(() => new Date().getFullYear())
+  const activeGen = year - 1984
+  const prepGen = year - 1983
+  // 처음에는 활동기 · 준비기만 펼쳐 둬요
+  const [openGens, setOpenGens] = useState<number[]>([activeGen, prepGen])
   const availableIds = new Set(available)
 
-  // 검색어에 맞는 부원을 기수별로 묶기 (기수 오름차순, '부원' 탭과 같은 순서)
+  // 기수 순서: 활동기 → 준비기 → 나머지 기수는 큰 숫자부터 (내림차순)
+  function genOrder(gen: number) {
+    if (gen === activeGen) return 0
+    if (gen === prepGen) return 1
+    return 2
+  }
+
+  // 검색어에 맞는 부원을 위 순서대로 기수별로 묶기 (기수 안에서는 가나다순)
   const searching = query.trim() !== ''
   const genGroups: { gen: number; people: Member[] }[] = []
-  const sortedMembers = [...members].sort((a, b) => a.gen - b.gen || a.name.localeCompare(b.name, 'ko'))
+  const sortedMembers = [...members].sort((a, b) =>
+    genOrder(a.gen) - genOrder(b.gen) || b.gen - a.gen || a.name.localeCompare(b.name, 'ko'))
   for (const member of sortedMembers) {
     if (!`${member.gen}기 ${member.name}`.includes(query.trim())) continue
     const last = genGroups[genGroups.length - 1]
