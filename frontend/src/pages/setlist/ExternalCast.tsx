@@ -51,6 +51,17 @@ export function ExternalCast({ members, songs, onApply }: {
   })
   const eligibleIds = new Set(eligibleSongs.map((song) => song.id))
 
+  // 곡 후보 순서: 빠지는 사람이 적은 곡부터 (같으면 원래 순서)
+  // 출연자가 등록되지 않은 곡은 맨 아래로 보내요
+  const sortedSongs = songs
+    .map((song) => ({ song, missing: song.memberIds.filter((id) => !availableIds.has(id)).length }))
+    .sort((a, b) => {
+      const aMissing = a.song.memberIds.length === 0 ? Infinity : a.missing
+      const bMissing = b.song.memberIds.length === 0 ? Infinity : b.missing
+      if (aMissing === bMissing) return 0
+      return aMissing < bMissing ? -1 : 1
+    })
+
   return (
     <section className="setlist-panel setlist-external">
       <div>
@@ -97,10 +108,11 @@ export function ExternalCast({ members, songs, onApply }: {
         <h3>공연 곡 후보 <span>{eligibleSongs.length}곡 가능</span></h3>
         <p>곡마다 빠져도 되는 인원을 정한 뒤 가능한 곡을 선택해 주세요.</p>
         <div className="setlist-checklist">
-          {songs.map((song) => {
-            const missing = song.memberIds.filter((id) => !availableIds.has(id)).length
+          {sortedSongs.map(({ song, missing }) => {
+            // 출연자가 모두 참석할 수 있는 곡은 청록 테두리로 표시해요
+            const everyone = song.memberIds.length > 0 && missing === 0
             return (
-              <div className="setlist-row" key={song.id}>
+              <div className={`setlist-row setlist-candidate${everyone ? ' is-everyone' : ''}`} key={song.id}>
                 <label>
                   <input type="checkbox" disabled={!eligibleIds.has(song.id)}
                     checked={eligibleIds.has(song.id) && picked.includes(song.id)} onChange={(event) => {
@@ -109,7 +121,9 @@ export function ExternalCast({ members, songs, onApply }: {
                     }} />
                   {song.title}
                 </label>
-                <small>불참 {missing}/{song.memberIds.length}명</small>
+                {everyone
+                  ? <small className="setlist-everyone">전원 참여</small>
+                  : <small>불참 {missing}/{song.memberIds.length}명</small>}
                 <select aria-label={`${song.title} 불참 허용 인원`} value={allowedMissing[song.id] ?? 0}
                   onChange={(event) => setAllowedMissing({ ...allowedMissing, [song.id]: Number(event.target.value) })}>
                   {Array.from({ length: Math.max(1, song.memberIds.length) }, (_, count) => (

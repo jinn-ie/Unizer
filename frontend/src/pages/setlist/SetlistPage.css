@@ -286,6 +286,24 @@
   flex-shrink: 0;
 }
 
+/* 외부 공연 · 곡 후보 한 줄. 전원 참여 곡과 줄 맞춤이 같도록 모두 투명 테두리를 둬요 */
+.setlist-candidate {
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+
+/* 출연자가 모두 참석할 수 있는 곡: 청록 테두리 */
+.setlist-candidate.is-everyone {
+  border-color: color-mix(in srgb, var(--teal) 60%, transparent);
+  background: color-mix(in srgb, var(--teal) 8%, transparent);
+}
+
+.setlist-checklist .setlist-everyone {
+  font-weight: 700;
+  color: var(--teal);
+}
+
 .setlist-checklist .setlist-row label {
   flex: 1;
   min-width: 0;
