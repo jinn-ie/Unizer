@@ -15,7 +15,20 @@ export function ExternalCast({ members, songs, onApply }: {
   const [allowedMissing, setAllowedMissing] = useState<Record<number, number>>({})
   const [picked, setPicked] = useState<number[]>([])
   const [query, setQuery] = useState('')
+  // 처음에는 활동기(올해 연도 - 1984기)만 펼쳐 둬요. 예: 2026년 → 42기
+  const [openGens, setOpenGens] = useState<number[]>(() => [new Date().getFullYear() - 1984])
   const availableIds = new Set(available)
+
+  // 검색어에 맞는 부원을 기수별로 묶기 (기수 오름차순, '부원' 탭과 같은 순서)
+  const searching = query.trim() !== ''
+  const genGroups: { gen: number; people: Member[] }[] = []
+  const sortedMembers = [...members].sort((a, b) => a.gen - b.gen || a.name.localeCompare(b.name, 'ko'))
+  for (const member of sortedMembers) {
+    if (!`${member.gen}기 ${member.name}`.includes(query.trim())) continue
+    const last = genGroups[genGroups.length - 1]
+    if (last && last.gen === member.gen) last.people.push(member)
+    else genGroups.push({ gen: member.gen, people: [member] })
+  }
   const eligibleSongs = songs.flatMap((song) => {
     const memberIds = song.memberIds.filter((id) => availableIds.has(id))
     const missing = song.memberIds.length - memberIds.length
@@ -35,15 +48,32 @@ export function ExternalCast({ members, songs, onApply }: {
         </label>
         <p>{available.length}명 선택</p>
         <div className="setlist-checklist">
-          {members.filter((member) => `${member.gen}기 ${member.name}`.includes(query.trim())).map((member) => (
-            <label key={member.id}>
-              <input type="checkbox" checked={availableIds.has(member.id)} onChange={(event) => {
-                const checked = event.target.checked
-                setAvailable((ids) => checked ? [...ids, member.id] : ids.filter((id) => id !== member.id))
-              }} />
-              {member.gen}기 {member.name}
-            </label>
-          ))}
+          {genGroups.map(({ gen, people }) => {
+            // 검색 중이면 찾은 사람이 보이도록 모든 기수를 펼쳐요
+            const open = searching || openGens.includes(gen)
+            const pickedCount = people.filter((member) => availableIds.has(member.id)).length
+            return (
+              <div key={gen} className="setlist-gen">
+                <button type="button" className="setlist-gen-toggle" aria-expanded={open}
+                  onClick={() => setOpenGens((gens) => gens.includes(gen)
+                    ? gens.filter((value) => value !== gen)
+                    : [...gens, gen])}>
+                  <span className="setlist-gen-arrow" aria-hidden>▸</span>
+                  {gen}기
+                  <small>{pickedCount}/{people.length}명</small>
+                </button>
+                {open && people.map((member) => (
+                  <label key={member.id}>
+                    <input type="checkbox" checked={availableIds.has(member.id)} onChange={(event) => {
+                      const checked = event.target.checked
+                      setAvailable((ids) => checked ? [...ids, member.id] : ids.filter((id) => id !== member.id))
+                    }} />
+                    {member.name}
+                  </label>
+                ))}
+              </div>
+            )
+          })}
         </div>
       </div>
       <div>

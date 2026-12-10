@@ -230,6 +230,43 @@
   font-size: 14px;
 }
 
+/* 외부 공연 · 참석 가능한 부원: 기수별 펼치기 줄 */
+.setlist-gen + .setlist-gen {
+  border-top: 1px solid var(--line-strong);
+}
+
+.setlist-gen-toggle {
+  width: 100%;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 2px;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.setlist-gen-toggle small {
+  margin-left: auto;
+}
+
+/* ▸ 화살표: 펼치면 아래(▾)로 돌아가요 */
+.setlist-gen-arrow {
+  font-size: 11px;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+
+.setlist-gen-toggle[aria-expanded="true"] .setlist-gen-arrow {
+  transform: rotate(90deg);
+}
+
+/* 펼친 기수의 이름들은 화살표만큼 들여 써요 */
+.setlist-gen label {
+  padding-left: 20px;
+}
+
 .setlist-checklist .setlist-row label {
   flex: 1;
   min-width: 0;
