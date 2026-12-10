@@ -1,34 +1,103 @@
-.setlist-page h2 {
-  margin: 0 0 20px;
-  font-size: 26px;
+/* ── 리스트 탭 ────────────────────────────
+   글자 크기 · 버튼 모양은 '연습공간' · '타임픽' 탭과 맞춰요.
+   제목 17px / 본문 14px / 보조 글씨 12.5px / 작은 글씨 11px */
+
+.setlist-page {
+  font-size: 14px;
 }
 
 .setlist-page p {
-  color: var(--muted);
+  margin: 8px 0;
+  font-size: 13px;
   line-height: 1.5;
+  color: var(--muted);
+  word-break: keep-all; /* 한글을 단어 단위로 줄바꿈 */
 }
 
+/* ── 정규 공연 | 외부 공연: 타임픽의 [이 주만 | 매주] 와 같은 두 칸 스위치 ── */
+.setlist-mode {
+  display: flex;
+  width: fit-content;
+  height: 36px;
+  margin-bottom: 14px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.setlist-page .setlist-mode .setlist-action {
+  min-height: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.setlist-page .setlist-mode .setlist-action[aria-pressed="true"] {
+  box-shadow: none;
+  background: var(--white);
+  color: var(--black);
+}
+
+/* ── 고르기 칸 (공연 · 부 구성 · 쉬는 시간 …) ── */
 .setlist-select {
   display: grid;
-  gap: 8px;
+  gap: 6px;
   width: min(100%, 380px);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
 }
 
 .setlist-select select,
-.setlist-songs select {
+.setlist-select input,
+.setlist-songs select,
+.setlist-checklist select {
   min-width: 0;
-  height: 42px;
+  height: 40px;
   padding: 0 12px;
   border: 1px solid var(--line-strong);
   border-radius: 10px;
   background: var(--surface);
   color: var(--text);
   font: inherit;
+  font-size: 16px; /* 16px 미만이면 아이폰이 입력할 때 화면을 확대함 */
+  font-weight: 400;
+  outline: none;
 }
 
-.setlist-songs select {
-  flex: 0 0 130px;
-  height: 32px;
+.setlist-select select:focus,
+.setlist-select input:focus {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+/* 패널 안(회색 바탕)의 고르기 칸은 한 단계 밝게 */
+.setlist-panel .setlist-select select,
+.setlist-panel .setlist-select input {
+  background: var(--surface-2);
+}
+
+/* 곡 줄 안의 작은 고르기 칸 */
+.setlist-songs select,
+.setlist-checklist select {
+  flex: 0 0 140px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.setlist-page select:disabled {
+  color: var(--faint);
+}
+
+.setlist-page input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--teal);
 }
 
 .setlist-settings,
@@ -40,15 +109,31 @@
   gap: 8px;
 }
 
+.setlist-settings {
+  align-items: flex-end;
+}
+
+.setlist-settings > span {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
 .setlist-settings .setlist-select {
   flex: 1 1 130px;
 }
 
+/* ── 작은 버튼 (연습 보드의 수정 · 삭제 버튼과 같은 모양) ── */
 .setlist-action {
   min-height: 32px;
-  padding: 4px 10px;
-  border: 1px solid var(--line-strong);
+  padding: 0 12px;
   border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.setlist-action:active {
+  background: #222225;
 }
 
 .setlist-panel > .setlist-action,
@@ -57,122 +142,112 @@
 }
 
 .setlist-action:disabled {
-  opacity: 0.45;
+  color: var(--faint);
   cursor: default;
 }
 
 .setlist-action[aria-pressed="true"] {
-  border-color: var(--teal);
+  box-shadow: inset 0 0 0 1px var(--teal);
   color: var(--teal);
 }
 
+/* 추천 1 · 2 · 3 고르기: 작은 카드 */
 .setlist-options .setlist-action {
   flex: 1 1 110px;
+  padding: 10px 12px;
+  border-radius: 12px;
   text-align: left;
+  font-size: 14px;
 }
 
 .setlist-options small {
   display: block;
   margin-top: 4px;
   overflow-wrap: anywhere;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--faint);
 }
 
-.setlist-part h4 {
-  margin: 18px 0 0;
-  color: var(--teal);
-}
-
-.setlist-row span {
-  flex: 1;
-}
-
-.setlist-panel .setlist-conflict {
-  margin-block: 8px;
-  color: #ff8a83;
-}
-
-.setlist-break {
-  margin-top: 10px;
-  padding: 8px 10px;
-  border-left: 2px solid var(--teal);
-  background: var(--surface-2);
-  color: var(--teal);
-}
-
+/* ── 패널 (공연 곡 · 추천 순서 · 외부 공연) ── */
 .setlist-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: 16px;
-  margin-top: 20px;
-}
-
-.setlist-mode {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
-.setlist-external {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  gap: 20px;
-}
-
-.setlist-checklist {
-  display: grid;
-  align-content: start;
-  gap: 8px;
-  max-height: 290px;
-  overflow: auto;
-}
-
-.setlist-select input,
-.setlist-checklist select {
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  padding: 6px;
-}
-
-.setlist-transition {
-  display: inline-block;
-  margin: 6px 6px 0 0;
-  padding: 3px 7px;
-  border-radius: 6px;
-  background: var(--surface-2);
-  color: var(--yellow);
+  gap: 12px;
+  margin-top: 14px;
 }
 
 .setlist-panel {
   min-width: 0;
-  padding: 20px;
-  border: 1px solid var(--line-strong);
+  padding: 14px var(--pad) 16px;
   border-radius: 16px;
   background: var(--surface);
 }
 
 .setlist-panel h3 {
-  margin: 0 0 12px;
-  font-size: 18px;
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 .setlist-panel h3 span {
   margin-left: 6px;
-  color: var(--muted);
   font-size: 13px;
+  font-weight: 700;
+  color: var(--teal);
 }
 
 .setlist-panel .import-btn:disabled {
   background: var(--surface-2);
 }
 
+/* 외부 공연: 모바일은 위아래, 넓은 화면은 부원 1 : 곡 2 */
+.setlist-external {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.setlist-checklist {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  max-height: 290px;
+  margin-top: 8px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gray) transparent;
+}
+
+.setlist-checklist label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 2px;
+  font-size: 14px;
+}
+
+.setlist-checklist .setlist-row label {
+  flex: 1;
+  min-width: 0;
+}
+
+.setlist-checklist small,
+.setlist-songs small {
+  font-size: 11.5px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+/* ── 공연 곡 목록 ── */
 .setlist-songs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   column-gap: 18px;
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -186,24 +261,99 @@
 
 .setlist-songs li > span {
   flex: 1;
+  min-width: 0;
 }
 
 .setlist-songs li,
 .setlist-order li {
-  padding-block: 12px;
+  padding-block: 10px;
   border-bottom: 1px solid var(--line-strong);
   overflow-wrap: anywhere;
 }
 
-.setlist-songs small {
-  color: var(--muted);
-  white-space: nowrap;
+/* ── 추천 순서 ── */
+.setlist-part h4 {
+  margin: 16px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--teal);
 }
 
 .setlist-order {
+  margin: 4px 0 0;
   padding-left: 28px;
 }
 
 .setlist-order li::marker {
+  font-size: 12.5px;
   color: var(--teal);
+}
+
+.setlist-row span {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 'n번째 고정' 표시 */
+.setlist-order .setlist-row small {
+  font-size: 11px;
+  color: var(--yellow);
+}
+
+/* 연곡 · 퐁당 표시: 작은 노란 알약 */
+.setlist-transition {
+  display: inline-block;
+  margin: 6px 6px 0 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--yellow) 14%, transparent);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--yellow);
+}
+
+/* 허용한 횟수를 넘은 연곡 · 퐁당: 빨강 */
+.setlist-page .setlist-conflict {
+  color: #ff8a83;
+}
+
+.setlist-transition.setlist-conflict {
+  background: rgba(229, 83, 75, 0.14);
+}
+
+.setlist-panel p.setlist-conflict {
+  margin-block: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(229, 83, 75, 0.14);
+  font-weight: 600;
+}
+
+.setlist-order li > .setlist-action {
+  margin-top: 8px;
+}
+
+.setlist-break {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-left: 2px solid var(--teal);
+  border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--teal) 12%, transparent);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--teal);
+}
+
+@media (min-width: 1024px) {
+  .desktop-preview .setlist-songs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .desktop-preview .setlist-external {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+
+  .desktop-preview .setlist-action:hover:not(:disabled) {
+    background: #222225;
+  }
 }

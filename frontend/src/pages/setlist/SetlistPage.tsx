@@ -377,7 +377,6 @@ export function SetlistPage() {
 
   return (
     <main className="data setlist-page">
-      <h2>리스트 짜기</h2>
       <nav className="setlist-mode" aria-label="공연 유형">
         <button className="setlist-action" type="button" aria-pressed={mode === 'regular'} onClick={() => setMode('regular')}>정규 공연</button>
         <button className="setlist-action" type="button" aria-pressed={mode === 'external'} onClick={() => setMode('external')}>외부 공연</button>
