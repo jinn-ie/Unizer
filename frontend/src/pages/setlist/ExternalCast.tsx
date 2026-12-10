@@ -12,7 +12,6 @@ export function ExternalCast({ members, songs, onApply }: {
   onApply: (songs: DraftSong[]) => void
 }) {
   const [available, setAvailable] = useState<number[]>([])
-  const [allowedMissing, setAllowedMissing] = useState<Record<number, number>>({})
   const [picked, setPicked] = useState<number[]>([])
   const [query, setQuery] = useState('')
   // 활동기 = 올해 연도 - 1984기, 준비기 = 올해 연도 - 1983기 (예: 2026년 → 42기, 43기)
@@ -42,14 +41,11 @@ export function ExternalCast({ members, songs, onApply }: {
     if (last && last.gen === member.gen) last.people.push(member)
     else genGroups.push({ gen: member.gen, people: [member] })
   }
-  const eligibleSongs = songs.flatMap((song) => {
-    const memberIds = song.memberIds.filter((id) => availableIds.has(id))
-    const missing = song.memberIds.length - memberIds.length
-    return memberIds.length && missing <= (allowedMissing[song.id] ?? 0)
-      ? [{ ...song, memberIds }]
-      : []
-  })
-  const eligibleIds = new Set(eligibleSongs.map((song) => song.id))
+  // 고른 곡으로 리스트를 만들 때는 참석 가능한 출연자만 남겨서 넘겨요
+  // (그래야 연곡 · 퐁당도 실제로 오는 사람 기준으로 계산돼요)
+  const pickedSongs = songs
+    .filter((song) => picked.includes(song.id))
+    .map((song) => ({ ...song, memberIds: song.memberIds.filter((id) => availableIds.has(id)) }))
 
   // 곡 후보 순서: 빠지는 사람이 적은 곡부터 (같으면 원래 순서)
   // 출연자가 등록되지 않은 곡은 맨 아래로 보내요
@@ -105,8 +101,8 @@ export function ExternalCast({ members, songs, onApply }: {
         </div>
       </div>
       <div>
-        <h3>공연 곡 후보 <span>{eligibleSongs.length}곡 가능</span></h3>
-        <p>곡마다 빠져도 되는 인원을 정한 뒤 가능한 곡을 선택해 주세요.</p>
+        <h3>공연 곡 후보 <span>{picked.length}곡 선택</span></h3>
+        <p>공연할 곡을 골라 주세요. 숫자는 참석 가능한 출연자 / 전체 출연자예요.</p>
         <div className="setlist-checklist">
           {sortedSongs.map(({ song, missing }) => {
             // 출연자가 모두 참석할 수 있는 곡은 청록 테두리로 표시해요
@@ -114,8 +110,7 @@ export function ExternalCast({ members, songs, onApply }: {
             return (
               <div className={`setlist-row setlist-candidate${everyone ? ' is-everyone' : ''}`} key={song.id}>
                 <label>
-                  <input type="checkbox" disabled={!eligibleIds.has(song.id)}
-                    checked={eligibleIds.has(song.id) && picked.includes(song.id)} onChange={(event) => {
+                  <input type="checkbox" checked={picked.includes(song.id)} onChange={(event) => {
                       const checked = event.target.checked
                       setPicked((ids) => checked ? [...ids, song.id] : ids.filter((id) => id !== song.id))
                     }} />
@@ -125,18 +120,12 @@ export function ExternalCast({ members, songs, onApply }: {
                 <small className={everyone ? 'setlist-everyone' : undefined}>
                   {song.memberIds.length - missing}/{song.memberIds.length}명
                 </small>
-                <select aria-label={`${song.title} 불참 허용 인원`} value={allowedMissing[song.id] ?? 0}
-                  onChange={(event) => setAllowedMissing({ ...allowedMissing, [song.id]: Number(event.target.value) })}>
-                  {Array.from({ length: Math.max(1, song.memberIds.length) }, (_, count) => (
-                    <option key={count} value={count}>{count}명까지 허용</option>
-                  ))}
-                </select>
               </div>
             )
           })}
         </div>
-        <button type="button" className="import-btn" disabled={!picked.some((id) => eligibleIds.has(id))}
-          onClick={() => onApply(eligibleSongs.filter((song) => picked.includes(song.id)))}>
+        <button type="button" className="import-btn" disabled={pickedSongs.length === 0}
+          onClick={() => onApply(pickedSongs)}>
           선택한 곡으로 리스트 만들기
         </button>
       </div>

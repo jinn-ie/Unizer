@@ -26,7 +26,9 @@ function SetlistDraft({ songs, members, external = false }: {
   const workerRef = useRef<Worker | null>(null)
   useEffect(() => () => workerRef.current?.terminate(), [])
 
-  const hasMissingCast = songs.some((song) => song.memberIds.length === 0)
+  // 정규 공연은 출연자 명단이 없는 곡이 있으면 순서를 못 짜요.
+  // 외부 공연은 참석 가능한 출연자만 남긴 명단이라 0명인 곡도 있을 수 있어서 막지 않아요.
+  const hasMissingCast = !external && songs.some((song) => song.memberIds.length === 0)
   const songById = new Map(songs.map((song) => [song.id, song]))
   const positions = songs.map((_, index) => index + 1)
   const usedPositions = new Set(Object.values(fixedPositions))
@@ -179,7 +181,7 @@ function SetlistDraft({ songs, members, external = false }: {
               {songs.map((song) => (
                 <li key={song.id}>
                   <span>{song.title}</span>
-                  <small>{song.memberIds.length ? `${song.memberIds.length}명` : '출연자 미등록'}</small>
+                  <small>{song.memberIds.length || external ? `${song.memberIds.length}명` : '출연자 미등록'}</small>
                   <select
                     aria-label={`${song.title} 순서 지정`}
                     value={fixedPositions[song.id] ?? ''}
