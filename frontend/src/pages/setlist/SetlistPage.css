@@ -262,9 +262,28 @@
   transform: rotate(90deg);
 }
 
-/* 펼친 기수의 이름들은 화살표만큼 들여 써요 */
-.setlist-gen label {
-  padding-left: 20px;
+/* 펼친 기수의 이름들: 한 줄에 3명씩, 화살표만큼 들여 써요 */
+.setlist-gen-people {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 8px;
+  padding: 0 0 6px 20px;
+}
+
+/* 이름이 길면 칸을 넘지 않고 말줄임(…) */
+.setlist-checklist .setlist-gen-people label {
+  min-width: 0;
+}
+
+.setlist-gen-people label span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.setlist-gen-people input[type="checkbox"] {
+  flex-shrink: 0;
 }
 
 .setlist-checklist .setlist-row label {

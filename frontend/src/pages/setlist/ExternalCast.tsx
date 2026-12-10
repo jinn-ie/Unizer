@@ -75,15 +75,19 @@ export function ExternalCast({ members, songs, onApply }: {
                   {gen}기
                   <small>{pickedCount}/{people.length}명</small>
                 </button>
-                {open && people.map((member) => (
-                  <label key={member.id}>
-                    <input type="checkbox" checked={availableIds.has(member.id)} onChange={(event) => {
-                      const checked = event.target.checked
-                      setAvailable((ids) => checked ? [...ids, member.id] : ids.filter((id) => id !== member.id))
-                    }} />
-                    {member.name}
-                  </label>
-                ))}
+                {open && (
+                  <div className="setlist-gen-people">
+                    {people.map((member) => (
+                      <label key={member.id}>
+                        <input type="checkbox" checked={availableIds.has(member.id)} onChange={(event) => {
+                          const checked = event.target.checked
+                          setAvailable((ids) => checked ? [...ids, member.id] : ids.filter((id) => id !== member.id))
+                        }} />
+                        <span>{member.name}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
               </div>
             )
           })}
