@@ -93,9 +93,9 @@ function EditFields({ record, onSaved, onClose }: {
           </label>
         </>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p className="form-error" role="alert">{error}</p>}
       <div className="database-edit-actions">
-        <button type="submit" disabled={busy}>{busy ? '저장 중…' : '저장'}</button>
+        <button type="submit" className="ss-btn-primary" disabled={busy}>{busy ? '저장 중…' : '저장'}</button>
         <button type="button" disabled={busy} onClick={onClose}>취소</button>
       </div>
     </form>
@@ -114,9 +114,14 @@ export function DatabaseEditor({ record, onSaved, onClose }: {
   return (
     <dialog className="database-editor show-schedule" ref={dialog} aria-labelledby="database-edit-heading"
       onCancel={(event) => { event.preventDefault(); onClose() }}>
-      <header className="database-heading">
-        <h3 id="database-edit-heading">{record.name} 수정</h3>
-        <button type="button" onClick={onClose}>닫기</button>
+      {/* 수정 창: 날짜 보드 팝업과 같은 모양. 입력칸 · 버튼 모양은 '일정' 탭(.show-schedule)과 같이 써요 */}
+      <header className="sheet-head">
+        <h2 id="database-edit-heading">{record.name} 수정</h2>
+        <button type="button" className="sheet-close" aria-label="닫기" onClick={onClose}>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
+            <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        </button>
       </header>
       {record.category === 'events'
         ? <EditEvent id={record.id} onSaved={onSaved} onClose={onClose} />

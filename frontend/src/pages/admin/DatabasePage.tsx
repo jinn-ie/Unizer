@@ -2,10 +2,18 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { fetchDatabasePage, fetchDatabaseTotals } from '../../api'
 import { ATTENDANCE_REASONS, ATTENDANCE_STATUSES } from '../../types'
 import type { DatabaseCategory, DatabasePage as DatabaseRows, DatabaseTarget } from '../../types'
+import { Chevron } from '../schedule/WeekNav'
 import { DatabaseEditor, type EditRecord } from './DatabaseEditor'
+import '../schedule/SchedulePage.css' // 페이지 이동 줄 모양 (.icon-btn)
+import '../schedule/DaySheet.css' // 수정 창 머리줄 모양 (.sheet-head)
+import '../showSchedule/ShowSchedulePage.css' // 수정 창 입력칸 · 버튼 모양 (.show-schedule)
+import './AdminPage.css' // 종류 칩 모양 (.admin-kind)
 import './DatabasePage.css'
 
-type ManageTab = 'schedule' | 'songs' | 'show-schedule'
+// '관리' 탭의 DB 화면 (데스크톱 관리자만): 모든 데이터를 표로 보고, 이름 등을 바로 고쳐요.
+// 위에서부터: 종류 칩(건수) → 표 상자 [제목 · 열기 · 새로고침 / 검색 / 표 / 페이지 이동]
+
+export type ManageTab = 'schedule' | 'songs' | 'show-schedule'
 const sections: { key: DatabaseCategory; label: string; tab?: ManageTab; tabLabel?: string }[] = [
   { key: 'members', label: '부원' },
   { key: 'songs', label: '곡', tab: 'songs', tabLabel: '곡·시간표 탭 열기' },
@@ -112,43 +120,51 @@ export function DatabasePage({ onManage }: { onManage: (tab: ManageTab, target?:
 
   return (
     <main className="data database-page">
-      <header className="database-heading">
-        <h2>DB 관리</h2>
-        <button type="button" onClick={() => {
-          resetPage()
-          setAttempt((count) => count + 1)
-        }}>새로고침</button>
-      </header>
-      <nav className="database-overview" aria-label="데이터 종류">
+      {/* 데이터 종류: 활동 기록의 분류 칩과 같은 모양 + 건수 */}
+      <nav className="admin-kinds" aria-label="데이터 종류">
         {sections.map((entry) => (
-          <button key={entry.key} type="button" aria-pressed={entry.key === section.key} onClick={() => {
-            if (section.key === entry.key) return
-            resetPage()
-            setSection(entry)
-            setText('')
-            setQuery('')
-            setOffset(0)
-          }}>
-            <span>{entry.label}</span>
-            {totals && <strong>{totals[entry.key].toLocaleString('ko-KR')}</strong>}
+          <button key={entry.key} type="button" aria-pressed={entry.key === section.key}
+            className={`admin-kind${entry.key === section.key ? ' is-active' : ''}`} onClick={() => {
+              if (section.key === entry.key) return
+              resetPage()
+              setSection(entry)
+              setText('')
+              setQuery('')
+              setOffset(0)
+            }}>
+            {entry.label}
+            {totals && <small>{totals[entry.key].toLocaleString('ko-KR')}</small>}
           </button>
         ))}
       </nav>
-      {totalsError && <p role="alert">전체 건수를 불러오지 못했어요.</p>}
+      {totalsError && <p className="database-message is-error" role="alert">전체 건수를 불러오지 못했어요.</p>}
       <section className="database-records" aria-label={`${section.label} 데이터`}>
         <header className="database-heading">
           <h3>{section.label}</h3>
-          {section.tab && <button type="button" onClick={() => section.tab && onManage(section.tab)}>{section.tabLabel}</button>}
+          {page && <span className="database-count">{page.total.toLocaleString('ko-KR')}건</span>}
+          <div className="database-heading-actions">
+            {section.tab && (
+              <button type="button" className="database-btn"
+                onClick={() => section.tab && onManage(section.tab)}>{section.tabLabel}</button>
+            )}
+            <button type="button" className="icon-btn" aria-label="새로고침" title="새로고침"
+              onClick={() => {
+                resetPage()
+                setAttempt((count) => count + 1)
+              }}>
+              <RefreshIcon />
+            </button>
+          </div>
         </header>
         <form className="database-search" onSubmit={search}>
           <input value={text} onChange={(event) => setText(event.target.value)} maxLength={100}
             aria-label={`${section.label} 검색어`} placeholder="이름, 날짜 등 검색" />
-          <button type="submit">검색</button>
+          <button type="submit" className="database-search-btn">검색</button>
         </form>
-        {error && <p role="alert">데이터를 불러오지 못했어요. 새로고침으로 다시 시도해 주세요.</p>}
-        {saved && <p role="status">{saved}</p>}
-        {!page && !error && <p role="status">불러오는 중이에요.</p>}
-        {page?.total === 0 && <p>{query ? '검색 결과가 없어요.' : '등록된 데이터가 없어요.'}</p>}
+        {error && <p className="database-message is-error" role="alert">데이터를 불러오지 못했어요. 새로고침으로 다시 시도해 주세요.</p>}
+        {saved && <p className="database-message is-saved" role="status">{saved}</p>}
+        {!page && !error && <p className="database-empty" role="status">불러오는 중…</p>}
+        {page?.total === 0 && <p className="database-empty">{query ? '검색 결과가 없어요.' : '등록된 데이터가 없어요.'}</p>}
         {page && page.total > 0 && (
           <>
             <div className="database-table">
@@ -167,10 +183,17 @@ export function DatabasePage({ onManage }: { onManage: (tab: ManageTab, target?:
                 </tbody>
               </table>
             </div>
+            {/* 페이지 이동: 주 이동 줄처럼 ‹ 1–30 / 128건 › */}
             <nav className="database-pagination" aria-label="조회 결과 페이지 이동">
-              <button type="button" disabled={offset === 0} onClick={() => movePage(offset - pageSize)}>이전</button>
-              <span>{offset + 1}–{offset + page.rows.length} / {page.total}건</span>
-              <button type="button" disabled={offset + pageSize >= page.total} onClick={() => movePage(offset + pageSize)}>다음</button>
+              <button type="button" className="icon-btn" aria-label="이전 페이지" disabled={offset === 0}
+                onClick={() => movePage(offset - pageSize)}>
+                <Chevron dir="left" />
+              </button>
+              <span>{offset + 1}–{offset + page.rows.length} / {page.total.toLocaleString('ko-KR')}건</span>
+              <button type="button" className="icon-btn" aria-label="다음 페이지" disabled={offset + pageSize >= page.total}
+                onClick={() => movePage(offset + pageSize)}>
+                <Chevron dir="right" />
+              </button>
             </nav>
           </>
         )}
@@ -185,5 +208,21 @@ export function DatabasePage({ onManage }: { onManage: (tab: ManageTab, target?:
         }} />
       )}
     </main>
+  )
+}
+
+// 새로고침 아이콘: 둥근 화살표 (주 이동 화살표와 같은 선 굵기)
+function RefreshIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden>
+      <path
+        d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   )
 }

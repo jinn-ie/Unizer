@@ -45,6 +45,18 @@
   font-weight: 700;
 }
 
+/* 칩 옆의 작은 숫자 (DB 화면의 건수) */
+.admin-kind small {
+  margin-left: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--faint);
+}
+
+.admin-kind.is-active small {
+  color: rgba(0, 0, 0, 0.55);
+}
+
 /* 부원 고르기 */
 .admin-member {
   width: 100%;
