@@ -167,21 +167,27 @@ export function DatabasePage({ onManage }: { onManage: (tab: ManageTab, target?:
         {page?.total === 0 && <p className="database-empty">{query ? '검색 결과가 없어요.' : '등록된 데이터가 없어요.'}</p>}
         {page && page.total > 0 && (
           <>
-            <div className="database-table">
-              <table>
-                <thead><tr>
-                  {page.columns.map((column) => <th key={column} scope="col">{column}</th>)}
-                  <th scope="col">편집</th>
-                </tr></thead>
-                <tbody>
-                  {page.rows.map((row, index) => (
-                    <tr key={offset + index}>
-                      {row.map((value, column) => <td key={page.columns[column]}>{value ?? '—'}</td>)}
-                      <td>{rowActions(row)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            {/* 표가 화면 가로를 다 쓰면 칸 사이가 너무 벌어져서, 한 쪽의 줄을 반으로 나눠 좌우 2열로 보여요.
+                예: 30줄이면 왼쪽 1~15번째 | 오른쪽 16~30번째 */}
+            <div className="database-tables">
+              {splitInHalf(page.rows).map((half, side) => half.rows.length > 0 && (
+                <div key={side} className="database-table">
+                  <table>
+                    <thead><tr>
+                      {page.columns.map((column) => <th key={column} scope="col">{column}</th>)}
+                      <th scope="col">편집</th>
+                    </tr></thead>
+                    <tbody>
+                      {half.rows.map((row, index) => (
+                        <tr key={offset + half.start + index}>
+                          {row.map((value, column) => <td key={page.columns[column]}>{value ?? '—'}</td>)}
+                          <td>{rowActions(row)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ))}
             </div>
             {/* 페이지 이동: 주 이동 줄처럼 ‹ 1–30 / 128건 › */}
             <nav className="database-pagination" aria-label="조회 결과 페이지 이동">
@@ -209,6 +215,15 @@ export function DatabasePage({ onManage }: { onManage: (tab: ManageTab, target?:
       )}
     </main>
   )
+}
+
+/** 줄 목록을 앞 반 · 뒤 반으로 나눠요. 홀수면 앞쪽이 한 줄 더 많아요. (start: 그 반이 시작하는 위치) */
+function splitInHalf<T>(rows: T[]): { start: number; rows: T[] }[] {
+  const middle = Math.ceil(rows.length / 2)
+  return [
+    { start: 0, rows: rows.slice(0, middle) },
+    { start: middle, rows: rows.slice(middle) },
+  ]
 }
 
 // 새로고침 아이콘: 둥근 화살표 (주 이동 화살표와 같은 선 굵기)
