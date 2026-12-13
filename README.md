@@ -98,7 +98,7 @@ frontend/
 | **곡** — 곡 목록, 붙여넣기로 곡 등록, 시간표 등록·수정·삭제 | 곡·시간표 | `pages/data/` (`DataPage`, `SongImport`, `TimetableBuilder`) | `routers/songs.py`<br>`routers/timetables.py`<br>`services/timetables.py`<br>`song_import.py` | `songs`<br>`song_members`<br>`timetables`<br>`timetable_slots` | jinn-ie |
 | **리스트 짜기** — 정규 공연과 참석자 기반 외부 공연 순서 추천·편집, 연곡·퐁당 표시 | 리스트 (관리자 미리보기) | `pages/setlist/` | `routers/shows.py`<br>`routers/songs.py` | `shows`<br>`songs`<br>`song_members` | |
 | **UCDC 일정** — 월간 캘린더에서 동아리 전체 일정과 부원별 출석 관리 | 일정 (관리자 미리보기) | `pages/showSchedule/` | `routers/show_schedule.py` | `show_events`<br>`show_attendance` | |
-| **DB 관리** — 데이터 검색, 부원·곡·공연 기본 정보와 일정·출석 수정, 예약·시간표 편집 바로가기 | DB관리 (데스크톱 관리자) | `pages/admin/DatabasePage.tsx` | `routers/admin.py`<br>`services/admin_database.py` | 기존 데이터 사용 | |
+| **DB 관리** — 데이터 검색, 부원·곡·공연 기본 정보와 일정·출석 수정, 예약·시간표 편집 바로가기 | 관리 → `[DB]` 스위치 (데스크톱 관리자) | `pages/admin/DatabasePage.tsx`<br>(스위치는 `ManagePage.tsx`) | `routers/admin.py`<br>`services/admin_database.py` | 기존 데이터 사용 | |
 | **의견 보내기** (지금은 탭을 숨겨 둠, 코드는 그대로) | (숨김) | `pages/feedback/` | `routers/feedback.py` | `feedbacks` | jinn-ie |
 | **로그인** — 기수·이름(+ 숫자 4자리 비밀번호)으로 로그인, 로그인 상태 확인 | 상단 로그인 | `pages/auth/` | `routers/auth.py`, `member_password.py` | `members.password_hash`<br>`login_sessions` | |
 | **마이페이지** — 내 정보, 로그아웃, 비밀번호 설정·변경 | 상단 사람 아이콘 + ㅇㅇㅇ님 | `pages/mypage/` (`MyPage`, `PasswordForm`) | `routers/auth.py` | `members.password_hash`<br>`login_sessions` | |

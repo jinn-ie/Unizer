@@ -287,12 +287,11 @@ export function fetchGenTimepick(gen: number, signal?: AbortSignal) {
 // ── 관리자 페이지 ──
 // 활동 기록: 최근 것부터. 다음 쪽은 받은 것 중 마지막 id 를 beforeId 로 (관리자만, 아니면 403)
 export function fetchActivity(
-  filter: { kind?: string; memberId?: number; beforeId?: number },
+  filter: { kind?: string; beforeId?: number },
   signal?: AbortSignal,
 ) {
   const params = new URLSearchParams({ limit: String(ACTIVITY_PAGE) })
   if (filter.kind) params.set('kind', filter.kind)
-  if (filter.memberId !== undefined) params.set('member_id', String(filter.memberId))
   if (filter.beforeId !== undefined) params.set('before_id', String(filter.beforeId))
   return getJson<Activity[]>(`/api/admin/activity?${params}`, signal)
 }

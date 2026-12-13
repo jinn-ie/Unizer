@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ACTIVITY_PAGE, fetchActivity, fetchMembers, HttpError } from '../../api'
-import type { Activity, Member } from '../../types'
+import { ACTIVITY_PAGE, fetchActivity, HttpError } from '../../api'
+import type { Activity } from '../../types'
 import { formatDayTitle, formatTime, parseLocal, toDateKey } from '../../lib/date'
 import './AdminPage.css'
 
-// '관리' 탭 (관리자에게만 보여요): 모든 부원의 활동 기록을 최근 것부터 모아 봐요.
-// 위에서부터: 분류 칩 · 부원 고르기 → 날짜별 기록 → 더 보기
+// '관리' 탭의 활동 기록 화면 (관리자에게만 보여요): 모든 부원의 활동 기록을 최근 것부터 모아 봐요.
+// 데스크톱에서는 위의 [활동 기록 | DB] 스위치로 DB 화면과 오가요. (ManagePage.tsx)
+// 위에서부터: 분류 칩 → 날짜별 기록 → 더 보기
 // 진짜로 막는 건 백엔드예요. (관리자가 아니면 서버가 403)
 
 // 분류 칩 (백엔드 ActivityLog.kind 와 같은 글자). '' = 전체
@@ -31,23 +32,12 @@ type LoadState =
 
 export function AdminPage() {
   const [kind, setKind] = useState('') // 고른 분류 ('' = 전체)
-  const [memberId, setMemberId] = useState<number | undefined>(undefined) // 고른 부원 (없으면 전체)
-  const [members, setMembers] = useState<Member[]>([])
   const [load, setLoad] = useState<LoadState>({ status: 'loading' })
   const [reloadKey, setReloadKey] = useState(0)
   const [loadingMore, setLoadingMore] = useState(false)
   const [moreError, setMoreError] = useState(false)
 
-  // 부원 고르기 목록 (실패해도 기록은 볼 수 있게 빈 목록으로)
-  useEffect(() => {
-    const controller = new AbortController()
-    fetchMembers(controller.signal)
-      .then(setMembers)
-      .catch(() => {})
-    return () => controller.abort()
-  }, [])
-
-  // 분류 · 부원을 바꾸거나 다시 시도하면: 먼저 '불러오는 중'으로 바꾸고 → 아래 effect 가 첫 쪽부터 불러와요
+  // 분류를 바꾸거나 다시 시도하면: 먼저 '불러오는 중'으로 바꾸고 → 아래 effect 가 첫 쪽부터 불러와요
   const startLoading = () => {
     setLoad({ status: 'loading' })
     setMoreError(false)
@@ -57,19 +47,15 @@ export function AdminPage() {
     startLoading()
     setKind(k)
   }
-  const changeMember = (id: number | undefined) => {
-    startLoading()
-    setMemberId(id)
-  }
   const retry = () => {
     startLoading()
     setReloadKey((n) => n + 1)
   }
 
-  // 분류 · 부원이 바뀌면 첫 쪽부터 다시
+  // 분류가 바뀌면 첫 쪽부터 다시
   useEffect(() => {
     const controller = new AbortController()
-    fetchActivity({ kind: kind || undefined, memberId }, controller.signal)
+    fetchActivity({ kind: kind || undefined }, controller.signal)
       .then((items) => setLoad({ status: 'ready', items, hasMore: items.length === ACTIVITY_PAGE }))
       .catch((err) => {
         if (controller.signal.aborted) return
@@ -82,7 +68,7 @@ export function AdminPage() {
         setLoad({ status: 'error', message })
       })
     return () => controller.abort()
-  }, [kind, memberId, reloadKey])
+  }, [kind, reloadKey])
 
   // 더 보기: 지금 받은 것 중 가장 오래된 기록보다 앞의 것
   const loadMore = async () => {
@@ -91,7 +77,7 @@ export function AdminPage() {
     setMoreError(false)
     try {
       const last = load.items[load.items.length - 1]
-      const more = await fetchActivity({ kind: kind || undefined, memberId, beforeId: last.id })
+      const more = await fetchActivity({ kind: kind || undefined, beforeId: last.id })
       setLoad({ status: 'ready', items: [...load.items, ...more], hasMore: more.length === ACTIVITY_PAGE })
     } catch {
       setMoreError(true)
@@ -117,7 +103,6 @@ export function AdminPage() {
   return (
     <main className="data admin">
       <header className="admin-head">
-        <h2>활동 기록</h2>
         <p>최근 것부터 보여요. 기록은 이 기능을 배포한 뒤부터 쌓여요.</p>
       </header>
 
@@ -136,20 +121,6 @@ export function AdminPage() {
           </button>
         ))}
       </div>
-
-      <select
-        className="admin-member"
-        value={memberId ?? ''}
-        onChange={(e) => changeMember(e.target.value ? Number(e.target.value) : undefined)}
-        aria-label="부원 고르기"
-      >
-        <option value="">모든 부원</option>
-        {members.map((m) => (
-          <option key={m.id} value={m.id}>
-            {m.gen}기 {m.name}
-          </option>
-        ))}
-      </select>
 
       {load.status === 'loading' && <p className="admin-empty">불러오는 중…</p>}
 

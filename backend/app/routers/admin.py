@@ -23,7 +23,6 @@ def list_activity(
     db: Annotated[Session, Depends(get_db)],
     token: SessionCookie = None,
     kind: str | None = None,              # 분류로 거르기 (예: "연습"). 없으면 전체
-    member_id: int | None = None,         # 한 사람만 보기. 없으면 전체
     before_id: int | None = None,         # '더 보기': 이 번호보다 오래된 것만 (처음엔 비워 둬요)
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ):
@@ -32,8 +31,6 @@ def list_activity(
     stmt = select(ActivityLog).order_by(ActivityLog.id.desc()).limit(limit)
     if kind:
         stmt = stmt.where(ActivityLog.kind == kind)
-    if member_id is not None:
-        stmt = stmt.where(ActivityLog.member_id == member_id)
     if before_id is not None:
         stmt = stmt.where(ActivityLog.id < before_id)
     return db.scalars(stmt).all()

@@ -1,93 +1,191 @@
-.database-heading,
-.database-search,
-.database-pagination {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+/* ── 관리 탭: DB 화면 (데스크톱만) ─────────
+   글자 크기 · 버튼 모양은 다른 탭과 맞춰요.
+   제목 17px / 본문 13~14px / 보조 글씨 12px
+   종류 칩은 AdminPage.css 의 .admin-kind, 페이지 이동 화살표는 SchedulePage.css 의 .icon-btn 을 같이 써요. */
+
+.database-page {
+  font-size: 14px;
 }
 
-.database-heading h2,
-.database-heading h3 {
-  margin: 0;
+/* 종류 칩은 맨 위라서 위 여백 없이 */
+.database-page > .admin-kinds {
+  margin-top: 0;
 }
 
-.database-page button,
-.database-page input {
-  padding: 8px 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
-}
-
-.database-page button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.database-overview {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(106px, 1fr));
-  gap: 8px;
-  margin: 16px 0;
-}
-
-.database-overview button {
-  display: grid;
-  gap: 6px;
-  text-align: left;
-}
-
-.database-overview button[aria-pressed="true"] {
-  border-color: var(--teal);
-  color: var(--teal);
-}
-
-.database-overview strong {
-  font-size: 22px;
-}
-
+/* ── 표 상자 ── */
 .database-records {
-  padding: 16px;
-  border: 1px solid var(--line-strong);
-  border-radius: 12px;
+  margin-top: 14px;
+  padding: 14px 16px 10px;
+  border-radius: 16px;
   background: var(--surface);
 }
 
+/* [곡  128건 ........ (곡·시간표 탭 열기) (⟳)] */
+.database-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.database-heading h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+/* 건수: 날짜 보드의 'n건' 과 같은 청록 */
+.database-count {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--teal);
+}
+
+.database-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+/* 작은 회색 버튼 (연습 보드의 수정 · 삭제 버튼과 같은 모양) */
+.database-btn,
+.database-row-actions button {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.database-btn:hover,
+.database-row-actions button:hover {
+  background: #222225;
+}
+
+.database-page .icon-btn:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.database-page .icon-btn:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+
+/* ── 검색 ── */
 .database-search {
-  justify-content: flex-start;
-  margin: 12px 0;
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 4px;
 }
 
 .database-search input {
   width: min(100%, 320px);
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.database-search input:focus {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.database-search input::placeholder {
+  color: var(--faint);
+}
+
+/* 검색 버튼: 흰 버튼 (곡 등록 · 의견 보내기의 큰 버튼과 같은 색) */
+.database-search-btn {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--black);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+/* ── 안내 글 ── */
+.database-empty {
+  margin: 0;
+  padding: 28px 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--faint);
+}
+
+.database-message {
+  margin: 10px 0 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.database-message.is-error {
+  background: rgba(229, 83, 75, 0.14);
+  color: #ff8a83;
+}
+
+.database-message.is-saved {
+  background: rgba(62, 193, 168, 0.12);
+  color: var(--teal);
+}
+
+/* ── 표: 좌우 2열 (왼쪽 앞 반 | 오른쪽 뒤 반) ── */
+.database-tables {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 24px;
+  margin-top: 8px;
 }
 
 .database-table {
+  min-width: 0;
   overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gray) transparent;
 }
 
 .database-table table {
   width: 100%;
   border-collapse: collapse;
+  font-size: 13px;
 }
 
 .database-table th,
 .database-table td {
-  padding: 10px;
+  padding: 9px 10px;
   text-align: left;
-  border-bottom: 1px solid var(--line-strong);
+  vertical-align: middle;
 }
 
+/* 머리줄: 요일 머리처럼 작고 흐리게 */
 .database-table th {
-  color: var(--muted);
+  border-bottom: 1px solid var(--line-strong);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--faint);
+  white-space: nowrap;
 }
 
-.database-pagination {
-  justify-content: center;
-  margin-top: 12px;
+.database-table td {
+  border-bottom: 1px solid var(--line);
+  color: rgba(255, 255, 255, 0.82);
+  font-variant-numeric: tabular-nums;
+}
+
+.database-table tbody tr:hover td {
+  background: var(--surface-2);
 }
 
 .database-row-actions,
@@ -97,26 +195,57 @@
   gap: 6px;
 }
 
-.database-row-actions button {
-  white-space: nowrap;
+/* 페이지 이동: ‹ 1–30 / 128건 › */
+.database-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
+/* ── 수정 창: 데스크톱 날짜 보드 팝업과 같은 모양 ── */
 .database-editor {
   width: min(560px, calc(100% - 32px));
   max-height: 90vh;
-  padding: 18px;
+  padding: 16px var(--pad) 18px;
   border: 1px solid var(--line-strong);
-  border-radius: 12px;
-  background: var(--surface);
+  border-radius: 20px;
+  background: var(--surface-2);
   color: var(--text);
 }
 
 .database-editor::backdrop {
-  background: rgb(0 0 0 / 65%);
+  background: rgba(0, 0, 0, 0.6);
+}
+
+/* 닫기(✕) 버튼: '일정' 탭의 기본 버튼 모양(.show-schedule)이 덮지 않게 */
+.database-editor .sheet-close {
+  margin: 0 0 0 auto;
+  padding: 0;
+  background: none;
+}
+
+.database-editor .sheet-close:hover {
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .database-edit-fields {
   display: grid;
   gap: 12px;
-  margin-top: 12px;
+}
+
+/* 입력칸을 창 너비에 맞게 ('일정' 탭 규칙보다 앞서도록 .database-editor 를 붙여요) */
+.database-editor .database-edit-fields input,
+.database-editor .database-edit-fields select,
+.database-editor .database-edit-fields label {
+  width: 100%;
+}
+
+.database-edit-actions button {
+  margin: 0;
 }
