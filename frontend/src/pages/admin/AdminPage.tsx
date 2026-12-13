@@ -4,7 +4,8 @@ import type { Activity, Member } from '../../types'
 import { formatDayTitle, formatTime, parseLocal, toDateKey } from '../../lib/date'
 import './AdminPage.css'
 
-// '관리' 탭 (관리자에게만 보여요): 모든 부원의 활동 기록을 최근 것부터 모아 봐요.
+// '관리' 탭의 활동 기록 화면 (관리자에게만 보여요): 모든 부원의 활동 기록을 최근 것부터 모아 봐요.
+// 데스크톱에서는 위의 [활동 기록 | DB] 스위치로 DB 화면과 오가요. (ManagePage.tsx)
 // 위에서부터: 분류 칩 · 부원 고르기 → 날짜별 기록 → 더 보기
 // 진짜로 막는 건 백엔드예요. (관리자가 아니면 서버가 403)
 
@@ -117,7 +118,6 @@ export function AdminPage() {
   return (
     <main className="data admin">
       <header className="admin-head">
-        <h2>활동 기록</h2>
         <p>최근 것부터 보여요. 기록은 이 기능을 배포한 뒤부터 쌓여요.</p>
       </header>
 

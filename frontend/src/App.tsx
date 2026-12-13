@@ -10,19 +10,18 @@ import { SetlistPage } from './pages/setlist/SetlistPage'
 import { ShowSchedulePage } from './pages/showSchedule/ShowSchedulePage'
 import { MyPracticePage } from './pages/mypractice/MyPracticePage'
 import { MembersPage } from './pages/members/MembersPage'
-import { AdminPage } from './pages/admin/AdminPage'
-import { DatabasePage } from './pages/admin/DatabasePage'
+import { ManagePage, type ManageView } from './pages/admin/ManagePage'
 import { isAdmin } from './lib/permissions'
 import { useDesktopLayout } from './lib/useDesktopLayout'
 
 // account: 상단 사람 버튼 (로그인 전에는 로그인 화면, 로그인 후에는 마이페이지)
-// admin: 관리자에게만 보이는 '관리' 탭 (활동 기록)
-type Tab = 'schedule' | 'songs' | 'members' | 'mine' | 'account' | 'admin' | 'setlist' | 'show-schedule' | 'database'
+// admin: 관리자에게만 보이는 '관리' 탭 (활동 기록 + 데스크톱에서는 DB 관리)
+type Tab = 'schedule' | 'songs' | 'members' | 'mine' | 'account' | 'admin' | 'setlist' | 'show-schedule'
 
 // '의견 보내기' 탭은 잠시 숨겨 뒀어요. (화면 pages/feedback/ 과 백엔드 API 는 그대로 있어요)
 // 다시 보이게 하려면: Tab 에 'feedback' 추가 → 아래 목록에 { key: 'feedback', label: '의견 보내기' }
 // → 화면 그리는 곳에 {tab === 'feedback' && <FeedbackPage />} (import 도 다시)
-const TABS: { key: Tab; label: string; access?: 'admin' | 'preview' | 'desktop-admin' }[] = [
+const TABS: { key: Tab; label: string; access?: 'admin' | 'preview' }[] = [
   { key: 'show-schedule', label: '일정', access: 'preview' },
   { key: 'schedule', label: '연습공간' },
   { key: 'mine', label: '타임픽' },
@@ -30,7 +29,6 @@ const TABS: { key: Tab; label: string; access?: 'admin' | 'preview' | 'desktop-a
   { key: 'songs', label: '곡·시간표' },
   { key: 'members', label: '부원' },
   { key: 'admin', label: '관리', access: 'admin' },
-  { key: 'database', label: 'DB관리', access: 'desktop-admin' },
 ]
 
 // 부원에게도 데스크톱 화면을 공개한 탭. 나머지 탭은 부원이 데스크톱에서 봐도 좁은 화면이에요.
@@ -40,12 +38,13 @@ const DESKTOP_PUBLIC_TABS: Tab[] = ['schedule', 'mine', 'songs', 'members']
 export default function App() {
   const [selectedTab, setTab] = useState<Tab>('schedule')
   const [databaseTarget, setDatabaseTarget] = useState<DatabaseTarget>()
+  const [manageView, setManageView] = useState<ManageView>('activity') // '관리' 탭에서 고른 화면
   const [member, setMember] = useState<Member | null>(null)
   const desktop = useDesktopLayout()
   const admin = isAdmin(member)
   // 공개 전까지 새 데스크톱 화면과 기능은 관리자 계정에서 확인해요.
   const preview = desktop && admin
-  const access = { admin, preview, 'desktop-admin': desktop && admin }
+  const access = { admin, preview }
   const tabs = TABS.filter((entry) => entry.access === undefined || access[entry.access])
   const tab = tabs.some((t) => t.key === selectedTab) || selectedTab === 'account'
     ? selectedTab
@@ -142,11 +141,14 @@ export default function App() {
           }}
         />
       )}
-      {tab === 'admin' && <AdminPage />}
-      {tab === 'database' && <DatabasePage onManage={(tab, target) => {
-        setDatabaseTarget(target)
-        setTab(tab)
-      }} />}
+      {tab === 'admin' && (
+        <ManagePage desktop={desktop} view={manageView} onViewChange={setManageView}
+          onManage={(tab, target) => {
+            // DB 에서 '열기' · '편집' 을 누르면 그 탭으로 옮겨 가요 (target 이 있으면 그 항목을 바로 열어요)
+            setDatabaseTarget(target)
+            setTab(tab)
+          }} />
+      )}
       {tab === 'account' && member && <MyPage member={member} onLogout={() => setMember(null)} />}
       {/* 로그인 화면은 다른 탭에 다녀와도 입력한 값이 남게 숨겨만 둬요. */}
       <LoginPage
